@@ -87,14 +87,14 @@ const ITEMS: Item[] = [
     label: "3D Master Plan",
     kind: "Image",
     icon: Map,
-    src: "https://images.unsplash.com/photo-1524230572899-a752b3835840?auto=format&fit=crop&w=2400&q=80",
+    src: masterPlan.url,
   },
   {
     id: "brochure",
     label: "Brochure",
     kind: "Document",
     icon: FileText,
-    src: "https://mozilla.github.io/pdf.js/web/viewer.html",
+    src: brochure.url,
   },
   {
     id: "testimonial",
