@@ -182,7 +182,7 @@ function Index() {
 
       {/* Viewer */}
       <section className="relative flex h-full min-w-0 flex-1 flex-col">
-        <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
+        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
           <button
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -193,7 +193,14 @@ function Index() {
           <h1 className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">
             {active.label}
           </h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="grid size-9 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
+              E
+            </span>
+            <span className="hidden text-lg font-semibold tracking-tight sm:inline">Ernika</span>
+          </div>
         </header>
+
 
         <div className="relative min-h-0 flex-1 bg-background">
           {active.kind === "Gallery" && images.length > 0 ? (
