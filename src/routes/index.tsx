@@ -128,15 +128,16 @@ function Index() {
         <div className="flex min-w-72 flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-3 border-b border-sidebar-border px-6 py-6">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
-              F
+              E
             </span>
             <div className="min-w-0">
               <p className="truncate text-lg font-semibold tracking-tight text-sidebar-foreground">
-                Fonika
+                Ernika
               </p>
               <p className="truncate text-xs text-muted-foreground">Experience Center</p>
             </div>
           </div>
+
 
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             {ITEMS.map((item) => {
