@@ -165,8 +165,9 @@ function Index() {
           </nav>
 
           <p className="border-t border-sidebar-border px-6 py-4 text-[11px] text-muted-foreground">
-            © {new Date().getFullYear()} Fonika
+            © {new Date().getFullYear()} Ernika
           </p>
+
         </div>
       </aside>
 
