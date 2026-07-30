@@ -233,8 +233,9 @@ function Index() {
             <img
               src={active.src}
               alt={`${active.label} — Ernika project`}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
+
           ) : (
             <iframe
               key={active.id}
