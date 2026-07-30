@@ -58,7 +58,7 @@ const ITEMS: Item[] = [
     label: "Inventory",
     kind: "URL",
     icon: LayoutGrid,
-    src: "https://example.com",
+    src: "https://ernika-inventory.gurupunvaanii.com/",
   },
   {
     id: "proximity",
