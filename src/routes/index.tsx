@@ -1,24 +1,201 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  Menu,
+  X,
+  LayoutGrid,
+  MapPin,
+  Image as ImageIcon,
+  Video,
+  Map,
+  FileText,
+  Quote,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Fonika — Project Experience Center" },
+      {
+        name: "description",
+        content:
+          "Explore the Fonika project: live inventory, proximity, renders, 3D walkthrough, master plan, brochure and testimonials in one immersive viewer.",
+      },
+      { property: "og:title", content: "Fonika — Project Experience Center" },
+      {
+        property: "og:description",
+        content:
+          "Inventory, proximity, renders, 3D video, master plan, brochure and testimonials — all in one screen.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+type Item = {
+  id: string;
+  label: string;
+  kind: "URL" | "Image" | "Document";
+  icon: typeof Menu;
+  src: string;
+};
+
+const ITEMS: Item[] = [
+  {
+    id: "inventory",
+    label: "Inventory",
+    kind: "URL",
+    icon: LayoutGrid,
+    src: "https://example.com",
+  },
+  {
+    id: "proximity",
+    label: "Proximity",
+    kind: "URL",
+    icon: MapPin,
+    src: "https://www.openstreetmap.org/export/embed.html?bbox=72.80%2C19.00%2C72.92%2C19.12&layer=mapnik",
+  },
+  {
+    id: "render",
+    label: "Render",
+    kind: "Image",
+    icon: ImageIcon,
+    src: "https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=2400&q=80",
+  },
+  {
+    id: "3d-video",
+    label: "3D Video",
+    kind: "URL",
+    icon: Video,
+    src: "https://www.youtube.com/embed/ScMzIvxBSi4",
+  },
+  {
+    id: "master-plan",
+    label: "3D Master Plan",
+    kind: "Image",
+    icon: Map,
+    src: "https://images.unsplash.com/photo-1524230572899-a752b3835840?auto=format&fit=crop&w=2400&q=80",
+  },
+  {
+    id: "brochure",
+    label: "Brochure",
+    kind: "Document",
+    icon: FileText,
+    src: "https://mozilla.github.io/pdf.js/web/viewer.html",
+  },
+  {
+    id: "testimonial",
+    label: "Testimonial",
+    kind: "URL",
+    icon: Quote,
+    src: "https://www.youtube.com/embed/aqz-KE-bpKQ",
+  },
+];
+
 function Index() {
+  const [open, setOpen] = useState(true);
+  const [activeId, setActiveId] = useState(ITEMS[0].id);
+  const active = ITEMS.find((i) => i.id === activeId)!;
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <main className="relative flex h-screen w-screen overflow-hidden bg-background text-foreground">
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          "absolute inset-y-0 left-0 z-30 flex h-full flex-col border-r border-sidebar-border bg-sidebar transition-[width,transform] duration-500 ease-out md:relative",
+          open ? "w-72 translate-x-0" : "w-72 -translate-x-full md:w-0 md:translate-x-0",
+        )}
+      >
+        <div className="flex min-w-72 flex-1 flex-col overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-sidebar-border px-6 py-6">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
+              F
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-lg font-semibold tracking-tight text-sidebar-foreground">
+                Fonika
+              </p>
+              <p className="truncate text-xs text-muted-foreground">Experience Center</p>
+            </div>
+          </div>
+
+          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+            {ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.id === activeId;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveId(item.id)}
+                  className={cn(
+                    "group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition-colors",
+                    isActive
+                      ? "bg-sidebar-accent text-sidebar-primary"
+                      : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
+                  <span className="shrink-0 rounded-full border border-sidebar-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                    {item.kind}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <p className="border-t border-sidebar-border px-6 py-4 text-[11px] text-muted-foreground">
+            © {new Date().getFullYear()} Fonika
+          </p>
+        </div>
+      </aside>
+
+      {/* Backdrop on mobile */}
+      {open && (
+        <button
+          aria-label="Close menu"
+          onClick={() => setOpen(false)}
+          className="absolute inset-0 z-20 bg-background/70 backdrop-blur-sm md:hidden"
+        />
+      )}
+
+      {/* Viewer */}
+      <section className="relative flex h-full min-w-0 flex-1 flex-col">
+        <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
+          <button
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-foreground transition-colors hover:bg-accent"
+          >
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+          <h1 className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">
+            {active.label}
+          </h1>
+        </header>
+
+        <div className="relative min-h-0 flex-1 bg-background">
+          {active.kind === "Image" ? (
+            <img
+              src={active.src}
+              alt={`${active.label} — Fonika project`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <iframe
+              key={active.id}
+              src={active.src}
+              title={active.label}
+              className="h-full w-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; fullscreen"
+              allowFullScreen
+            />
+          )}
+        </div>
+      </section>
+    </main>
   );
 }
