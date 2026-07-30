@@ -24,13 +24,13 @@ import brochure from "@/assets/ernika-brochure.pdf.asset.json";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Fonika — Project Experience Center" },
+      { title: "Ernika — Project Experience Center" },
       {
         name: "description",
         content:
-          "Explore the Fonika project: live inventory, proximity, renders, 3D walkthrough, master plan, brochure and testimonials in one immersive viewer.",
+          "Explore the Ernika project: live inventory, proximity, renders, 3D walkthrough, master plan, brochure and testimonials in one immersive viewer.",
       },
-      { property: "og:title", content: "Fonika — Project Experience Center" },
+      { property: "og:title", content: "Ernika — Project Experience Center" },
       {
         property: "og:description",
         content:
@@ -128,15 +128,16 @@ function Index() {
         <div className="flex min-w-72 flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-3 border-b border-sidebar-border px-6 py-6">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
-              F
+              E
             </span>
             <div className="min-w-0">
               <p className="truncate text-lg font-semibold tracking-tight text-sidebar-foreground">
-                Fonika
+                Ernika
               </p>
               <p className="truncate text-xs text-muted-foreground">Experience Center</p>
             </div>
           </div>
+
 
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             {ITEMS.map((item) => {
@@ -164,8 +165,9 @@ function Index() {
           </nav>
 
           <p className="border-t border-sidebar-border px-6 py-4 text-[11px] text-muted-foreground">
-            © {new Date().getFullYear()} Fonika
+            © {new Date().getFullYear()} Ernika
           </p>
+
         </div>
       </aside>
 
@@ -180,7 +182,7 @@ function Index() {
 
       {/* Viewer */}
       <section className="relative flex h-full min-w-0 flex-1 flex-col">
-        <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
+        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
           <button
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -191,7 +193,14 @@ function Index() {
           <h1 className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">
             {active.label}
           </h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="grid size-9 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
+              E
+            </span>
+            <span className="hidden text-lg font-semibold tracking-tight sm:inline">Ernika</span>
+          </div>
         </header>
+
 
         <div className="relative min-h-0 flex-1 bg-background">
           {active.kind === "Gallery" && images.length > 0 ? (
