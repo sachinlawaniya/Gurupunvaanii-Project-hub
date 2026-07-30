@@ -44,9 +44,10 @@ export const Route = createFileRoute("/")({
 type Item = {
   id: string;
   label: string;
-  kind: "URL" | "Image" | "Document";
+  kind: "URL" | "Image" | "Gallery" | "Document";
   icon: typeof Menu;
   src: string;
+  images?: string[];
 };
 
 const ITEMS: Item[] = [
@@ -62,21 +63,22 @@ const ITEMS: Item[] = [
     label: "Proximity",
     kind: "URL",
     icon: MapPin,
-    src: "https://www.openstreetmap.org/export/embed.html?bbox=72.80%2C19.00%2C72.92%2C19.12&layer=mapnik",
+    src: "https://ernika-proximities.gurupunvaanii.com/",
   },
   {
     id: "render",
     label: "Render",
-    kind: "Image",
+    kind: "Gallery",
     icon: ImageIcon,
-    src: "https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=2400&q=80",
+    src: render1.url,
+    images: [render1.url, render2.url, render3.url, render4.url],
   },
   {
     id: "3d-video",
     label: "3D Video",
     kind: "URL",
     icon: Video,
-    src: "https://www.youtube.com/embed/ScMzIvxBSi4",
+    src: "https://www.youtube.com/embed/VNnsHctRUx0",
   },
   {
     id: "master-plan",
