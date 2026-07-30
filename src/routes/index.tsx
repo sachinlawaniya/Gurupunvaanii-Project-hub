@@ -18,6 +18,8 @@ import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
 import render2 from "@/assets/ernika_img_8.jpg.asset.json";
 import render3 from "@/assets/ernika_img_5.jpg.asset.json";
 import render4 from "@/assets/ernika_img_11.jpg.asset.json";
+import masterPlan from "@/assets/masterplan.webp.asset.json";
+import brochure from "@/assets/ernika-brochure.pdf.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
