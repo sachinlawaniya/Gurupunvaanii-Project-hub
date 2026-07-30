@@ -107,6 +107,12 @@ function Index() {
   const [open, setOpen] = useState(true);
   const [activeId, setActiveId] = useState(ITEMS[0].id);
   const active = ITEMS.find((i) => i.id === activeId)!;
+  const images = active.images ?? [];
+  const [slide, setSlide] = useState(0);
+
+  useEffect(() => {
+    setSlide(0);
+  }, [activeId]);
 
   return (
     <main className="relative flex h-screen w-screen overflow-hidden bg-background text-foreground">
