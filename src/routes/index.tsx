@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Menu,
   X,
@@ -10,8 +10,14 @@ import {
   Map,
   FileText,
   Quote,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
+import render2 from "@/assets/ernika_img_8.jpg.asset.json";
+import render3 from "@/assets/ernika_img_5.jpg.asset.json";
+import render4 from "@/assets/ernika_img_11.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,9 +44,10 @@ export const Route = createFileRoute("/")({
 type Item = {
   id: string;
   label: string;
-  kind: "URL" | "Image" | "Document";
+  kind: "URL" | "Image" | "Gallery" | "Document";
   icon: typeof Menu;
   src: string;
+  images?: string[];
 };
 
 const ITEMS: Item[] = [
@@ -56,21 +63,22 @@ const ITEMS: Item[] = [
     label: "Proximity",
     kind: "URL",
     icon: MapPin,
-    src: "https://www.openstreetmap.org/export/embed.html?bbox=72.80%2C19.00%2C72.92%2C19.12&layer=mapnik",
+    src: "https://ernika-proximities.gurupunvaanii.com/",
   },
   {
     id: "render",
     label: "Render",
-    kind: "Image",
+    kind: "Gallery",
     icon: ImageIcon,
-    src: "https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=2400&q=80",
+    src: render1.url,
+    images: [render1.url, render2.url, render3.url, render4.url],
   },
   {
     id: "3d-video",
     label: "3D Video",
     kind: "URL",
     icon: Video,
-    src: "https://www.youtube.com/embed/ScMzIvxBSi4",
+    src: "https://www.youtube.com/embed/VNnsHctRUx0",
   },
   {
     id: "master-plan",
@@ -99,6 +107,12 @@ function Index() {
   const [open, setOpen] = useState(true);
   const [activeId, setActiveId] = useState(ITEMS[0].id);
   const active = ITEMS.find((i) => i.id === activeId)!;
+  const images = active.images ?? [];
+  const [slide, setSlide] = useState(0);
+
+  useEffect(() => {
+    setSlide(0);
+  }, [activeId]);
 
   return (
     <main className="relative flex h-screen w-screen overflow-hidden bg-background text-foreground">
@@ -178,10 +192,45 @@ function Index() {
         </header>
 
         <div className="relative min-h-0 flex-1 bg-background">
-          {active.kind === "Image" ? (
+          {active.kind === "Gallery" && images.length > 0 ? (
+            <>
+              <img
+                src={images[slide]}
+                alt={`${active.label} ${slide + 1} — Ernika project`}
+                className="h-full w-full object-cover"
+              />
+              <button
+                onClick={() => setSlide((s) => (s - 1 + images.length) % images.length)}
+                aria-label="Previous image"
+                className="absolute left-4 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-border bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-accent"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+              <button
+                onClick={() => setSlide((s) => (s + 1) % images.length)}
+                aria-label="Next image"
+                className="absolute right-4 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-border bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-accent"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+              <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-2 backdrop-blur">
+                {images.map((img, i) => (
+                  <button
+                    key={img}
+                    onClick={() => setSlide(i)}
+                    aria-label={`Go to image ${i + 1}`}
+                    className={cn(
+                      "h-2 rounded-full transition-all",
+                      i === slide ? "w-6 bg-primary" : "w-2 bg-muted-foreground/50",
+                    )}
+                  />
+                ))}
+              </div>
+            </>
+          ) : active.kind === "Image" ? (
             <img
               src={active.src}
-              alt={`${active.label} — Fonika project`}
+              alt={`${active.label} — Ernika project`}
               className="h-full w-full object-cover"
             />
           ) : (
@@ -195,6 +244,7 @@ function Index() {
             />
           )}
         </div>
+
       </section>
     </main>
   );
