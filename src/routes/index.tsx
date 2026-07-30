@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Menu,
   X,
@@ -10,8 +10,14 @@ import {
   Map,
   FileText,
   Quote,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
+import render2 from "@/assets/ernika_img_8.jpg.asset.json";
+import render3 from "@/assets/ernika_img_5.jpg.asset.json";
+import render4 from "@/assets/ernika_img_11.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
