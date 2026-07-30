@@ -24,13 +24,13 @@ import brochure from "@/assets/ernika-brochure.pdf.asset.json";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Fonika — Project Experience Center" },
+      { title: "Ernika — Project Experience Center" },
       {
         name: "description",
         content:
-          "Explore the Fonika project: live inventory, proximity, renders, 3D walkthrough, master plan, brochure and testimonials in one immersive viewer.",
+          "Explore the Ernika project: live inventory, proximity, renders, 3D walkthrough, master plan, brochure and testimonials in one immersive viewer.",
       },
-      { property: "og:title", content: "Fonika — Project Experience Center" },
+      { property: "og:title", content: "Ernika — Project Experience Center" },
       {
         property: "og:description",
         content:
