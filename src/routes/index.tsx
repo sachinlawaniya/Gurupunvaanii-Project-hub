@@ -18,6 +18,8 @@ import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
 import render2 from "@/assets/ernika_img_8.jpg.asset.json";
 import render3 from "@/assets/ernika_img_5.jpg.asset.json";
 import render4 from "@/assets/ernika_img_11.jpg.asset.json";
+import masterPlan from "@/assets/masterplan.webp.asset.json";
+import brochure from "@/assets/ernika-brochure.pdf.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -56,7 +58,7 @@ const ITEMS: Item[] = [
     label: "Inventory",
     kind: "URL",
     icon: LayoutGrid,
-    src: "https://example.com",
+    src: "https://ernika-inventory.gurupunvaanii.com/",
   },
   {
     id: "proximity",
@@ -85,14 +87,14 @@ const ITEMS: Item[] = [
     label: "3D Master Plan",
     kind: "Image",
     icon: Map,
-    src: "https://images.unsplash.com/photo-1524230572899-a752b3835840?auto=format&fit=crop&w=2400&q=80",
+    src: masterPlan.url,
   },
   {
     id: "brochure",
     label: "Brochure",
     kind: "Document",
     icon: FileText,
-    src: "https://mozilla.github.io/pdf.js/web/viewer.html",
+    src: brochure.url,
   },
   {
     id: "testimonial",
@@ -231,8 +233,9 @@ function Index() {
             <img
               src={active.src}
               alt={`${active.label} — Ernika project`}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
+
           ) : (
             <iframe
               key={active.id}
