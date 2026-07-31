@@ -106,6 +106,36 @@ const ITEMS: Item[] = [
   },
 ];
 
+function MenuToggle({
+  open,
+  onClick,
+  variant = "square",
+}: {
+  open: boolean;
+  onClick: () => void;
+  variant?: "square" | "floating";
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={open ? "Close menu" : "Open menu"}
+      className={cn(
+        "grid shrink-0 place-items-center border border-border bg-card text-foreground transition-colors hover:bg-accent",
+        variant === "square"
+          ? "size-10 rounded-lg"
+          : "fixed left-4 top-24 z-20 size-9 rounded-full shadow-lg backdrop-blur",
+      )}
+    >
+      <span
+        className="text-[10px] font-bold tracking-widest uppercase"
+        style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+      >
+        {open ? "Close" : "Menu"}
+      </span>
+    </button>
+  );
+}
+
 function Index() {
   const [open, setOpen] = useState(true);
   const [activeId, setActiveId] = useState(ITEMS[0].id);
