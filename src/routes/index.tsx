@@ -222,13 +222,7 @@ function Index() {
         ) : (
           <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
             <div className="flex shrink-0 items-center gap-3">
-              <button
-                onClick={() => setOpen((v) => !v)}
-                aria-label={open ? "Close menu" : "Open menu"}
-                className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-foreground transition-colors hover:bg-accent"
-              >
-                {open ? <X className="size-5" /> : <Menu className="size-5" />}
-              </button>
+              <MenuToggle open={open} onClick={() => setOpen((v) => !v)} variant="square" />
               <img
                 src={guruPunvaaniiLogo.url}
                 alt="Guru Punvaanii"
