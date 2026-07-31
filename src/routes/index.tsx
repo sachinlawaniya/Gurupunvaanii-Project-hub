@@ -20,6 +20,7 @@ import render3 from "@/assets/ernika_img_5.jpg.asset.json";
 import render4 from "@/assets/ernika_img_11.jpg.asset.json";
 import masterPlan from "@/assets/masterplan.webp.asset.json";
 import brochure from "@/assets/ernika-brochure.pdf.asset.json";
+import guruPunvaaniiLogo from "@/assets/gurupunvaanii-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -194,9 +195,11 @@ function Index() {
             >
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
-            <span className="hidden text-sm font-semibold tracking-tight text-muted-foreground sm:inline">
-              Guru Punvaani
-            </span>
+            <img
+              src={guruPunvaaniiLogo.url}
+              alt="Guru Punvaanii"
+              className="hidden h-8 w-auto object-contain sm:inline"
+            />
           </div>
           <h1 className="min-w-0 truncate text-center text-base font-semibold tracking-tight sm:text-lg">
             {active.label}
