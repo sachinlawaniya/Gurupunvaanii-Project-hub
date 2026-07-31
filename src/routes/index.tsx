@@ -47,7 +47,7 @@ type Item = {
   id: string;
   label: string;
   kind: "URL" | "Image" | "Gallery" | "Document";
-  icon: typeof Menu;
+  icon: LucideIcon;
   src: string;
   images?: string[];
 };
