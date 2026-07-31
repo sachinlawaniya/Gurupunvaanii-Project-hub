@@ -146,7 +146,10 @@ function Index() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveId(item.id)}
+                  onClick={() => {
+                    setActiveId(item.id);
+                    setOpen(false);
+                  }}
                   className={cn(
                     "group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition-colors",
                     isActive
@@ -171,26 +174,31 @@ function Index() {
         </div>
       </aside>
 
-      {/* Backdrop on mobile */}
+      {/* Backdrop */}
       {open && (
         <button
           aria-label="Close menu"
           onClick={() => setOpen(false)}
-          className="absolute inset-0 z-20 bg-background/70 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-30 bg-background/70 backdrop-blur-sm"
         />
       )}
 
-      {/* Viewer */}
+      {/* Viewer — always full screen */}
       <section className="relative flex h-full min-w-0 flex-1 flex-col">
         <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
-          <button
-            onClick={() => setOpen((v) => !v)}
-            aria-label={open ? "Close menu" : "Open menu"}
-            className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-foreground transition-colors hover:bg-accent"
-          >
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
-          <h1 className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">
+          <div className="flex shrink-0 items-center gap-3">
+            <button
+              onClick={() => setOpen((v) => !v)}
+              aria-label={open ? "Close menu" : "Open menu"}
+              className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-foreground transition-colors hover:bg-accent"
+            >
+              {open ? <X className="size-5" /> : <Menu className="size-5" />}
+            </button>
+            <span className="hidden text-sm font-semibold tracking-tight text-muted-foreground sm:inline">
+              Guru Punvaani
+            </span>
+          </div>
+          <h1 className="min-w-0 truncate text-center text-base font-semibold tracking-tight sm:text-lg">
             {active.label}
           </h1>
           <div className="flex shrink-0 items-center gap-2">
@@ -200,6 +208,7 @@ function Index() {
             <span className="hidden text-lg font-semibold tracking-tight sm:inline">Ernika</span>
           </div>
         </header>
+
 
 
         <div className="relative min-h-0 flex-1 bg-background">
