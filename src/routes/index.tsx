@@ -195,9 +195,11 @@ function Index() {
             >
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
-            <span className="hidden text-sm font-semibold tracking-tight text-muted-foreground sm:inline">
-              Guru Punvaani
-            </span>
+            <img
+              src={guruPunvaaniiLogo.url}
+              alt="Guru Punvaanii"
+              className="hidden h-8 w-auto object-contain sm:inline"
+            />
           </div>
           <h1 className="min-w-0 truncate text-center text-base font-semibold tracking-tight sm:text-lg">
             {active.label}
