@@ -186,31 +186,42 @@ function Index() {
 
       {/* Viewer — always full screen */}
       <section className="relative flex h-full min-w-0 flex-1 flex-col">
-        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
-          <div className="flex shrink-0 items-center gap-3">
-            <button
-              onClick={() => setOpen((v) => !v)}
-              aria-label={open ? "Close menu" : "Open menu"}
-              className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-foreground transition-colors hover:bg-accent"
-            >
-              {open ? <X className="size-5" /> : <Menu className="size-5" />}
-            </button>
-            <img
-              src={guruPunvaaniiLogo.url}
-              alt="Guru Punvaanii"
-              className="hidden h-8 w-auto object-contain sm:inline"
-            />
-          </div>
-          <h1 className="min-w-0 truncate text-center text-base font-semibold tracking-tight sm:text-lg">
-            {active.label}
-          </h1>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
-              E
-            </span>
-            <span className="hidden text-lg font-semibold tracking-tight sm:inline">Ernika</span>
-          </div>
-        </header>
+        {active.kind === "URL" || active.kind === "Document" ? (
+          /* Minimal floating hamburger for iframe views */
+          <button
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="fixed left-4 top-24 z-20 grid size-9 place-items-center rounded-full border border-border bg-card/90 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent"
+          >
+            {open ? <X className="size-4" /> : <Menu className="size-4" />}
+          </button>
+        ) : (
+          <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
+            <div className="flex shrink-0 items-center gap-3">
+              <button
+                onClick={() => setOpen((v) => !v)}
+                aria-label={open ? "Close menu" : "Open menu"}
+                className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-foreground transition-colors hover:bg-accent"
+              >
+                {open ? <X className="size-5" /> : <Menu className="size-5" />}
+              </button>
+              <img
+                src={guruPunvaaniiLogo.url}
+                alt="Guru Punvaanii"
+                className="hidden h-8 w-auto object-contain sm:inline"
+              />
+            </div>
+            <h1 className="min-w-0 truncate text-center text-base font-semibold tracking-tight sm:text-lg">
+              {active.label}
+            </h1>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="grid size-9 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
+                E
+              </span>
+              <span className="hidden text-lg font-semibold tracking-tight sm:inline">Ernika</span>
+            </div>
+          </header>
+        )}
 
 
 
