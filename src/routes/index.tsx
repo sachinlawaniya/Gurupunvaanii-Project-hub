@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
-  Menu,
-  X,
   LayoutGrid,
   MapPin,
   Image as ImageIcon,
