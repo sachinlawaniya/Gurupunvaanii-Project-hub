@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
-  Menu,
-  X,
   LayoutGrid,
   MapPin,
   Image as ImageIcon,
@@ -48,7 +47,7 @@ type Item = {
   id: string;
   label: string;
   kind: "URL" | "Image" | "Gallery" | "Document";
-  icon: typeof Menu;
+  icon: LucideIcon;
   src: string;
   images?: string[];
 };
@@ -105,6 +104,36 @@ const ITEMS: Item[] = [
     src: "https://www.youtube.com/embed/aqz-KE-bpKQ",
   },
 ];
+
+function MenuToggle({
+  open,
+  onClick,
+  variant = "square",
+}: {
+  open: boolean;
+  onClick: () => void;
+  variant?: "square" | "floating";
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={open ? "Close menu" : "Open menu"}
+      className={cn(
+        "grid shrink-0 place-items-center border border-border bg-card text-foreground transition-colors hover:bg-accent",
+        variant === "square"
+          ? "size-10 rounded-lg"
+          : "fixed left-4 top-24 z-20 size-9 rounded-full shadow-lg backdrop-blur",
+      )}
+    >
+      <span
+        className="text-[10px] font-bold tracking-widest uppercase"
+        style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+      >
+        {open ? "Close" : "Menu"}
+      </span>
+    </button>
+  );
+}
 
 function Index() {
   const [open, setOpen] = useState(true);
@@ -187,24 +216,12 @@ function Index() {
       {/* Viewer — always full screen */}
       <section className="relative flex h-full min-w-0 flex-1 flex-col">
         {active.kind === "URL" || active.kind === "Document" ? (
-          /* Minimal floating hamburger for iframe views */
-          <button
-            onClick={() => setOpen((v) => !v)}
-            aria-label={open ? "Close menu" : "Open menu"}
-            className="fixed left-4 top-24 z-20 grid size-9 place-items-center rounded-full border border-border bg-card/90 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent"
-          >
-            {open ? <X className="size-4" /> : <Menu className="size-4" />}
-          </button>
+          /* Minimal floating menu toggle for iframe views */
+          <MenuToggle open={open} onClick={() => setOpen((v) => !v)} variant="floating" />
         ) : (
           <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
             <div className="flex shrink-0 items-center gap-3">
-              <button
-                onClick={() => setOpen((v) => !v)}
-                aria-label={open ? "Close menu" : "Open menu"}
-                className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-foreground transition-colors hover:bg-accent"
-              >
-                {open ? <X className="size-5" /> : <Menu className="size-5" />}
-              </button>
+              <MenuToggle open={open} onClick={() => setOpen((v) => !v)} variant="square" />
               <img
                 src={guruPunvaaniiLogo.url}
                 alt="Guru Punvaanii"
