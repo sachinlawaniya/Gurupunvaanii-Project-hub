@@ -20,6 +20,7 @@ import render3 from "@/assets/ernika_img_5.jpg.asset.json";
 import render4 from "@/assets/ernika_img_11.jpg.asset.json";
 import masterPlan from "@/assets/masterplan.webp.asset.json";
 import brochure from "@/assets/ernika-brochure.pdf.asset.json";
+import guruPunvaaniiLogo from "@/assets/gurupunvaanii-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
