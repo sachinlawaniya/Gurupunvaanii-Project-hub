@@ -119,18 +119,49 @@ function MenuToggle({
       onClick={onClick}
       aria-label={open ? "Close menu" : "Open menu"}
       className={cn(
-        "grid shrink-0 place-items-center border border-border bg-card text-foreground transition-colors hover:bg-accent",
-        variant === "square"
-          ? "size-10 rounded-lg"
-          : "fixed left-4 top-24 z-20 size-9 rounded-full shadow-lg backdrop-blur",
+        "group z-20 flex shrink-0 flex-col items-center justify-center gap-1.5 border border-border bg-card/95 text-foreground shadow-xl backdrop-blur transition-all hover:scale-105 hover:bg-accent",
+        variant === "floating"
+          ? "fixed left-0 top-24 h-28 w-10 rounded-r-2xl border-l-0"
+          : "h-16 w-8 rounded-r-xl border-l-0",
+
       )}
     >
-      <span
-        className="text-[10px] font-bold tracking-widest uppercase"
-        style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+      <svg
+        viewBox="0 0 44 80"
+        fill="none"
+        className="h-full w-full"
+        aria-hidden="true"
       >
-        {open ? "Close" : "Menu"}
-      </span>
+        {/* outer rounded frame */}
+        <rect
+          x="2"
+          y="4"
+          width="24"
+          height="72"
+          rx="12"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        />
+        {/* menu bars */}
+        <rect x="8" y="19" width="12" height="5.5" rx="2.75" fill="currentColor" />
+        <rect x="8" y="30" width="12" height="5.5" rx="2.75" fill="currentColor" />
+        <rect x="8" y="41" width="12" height="5.5" rx="2.75" fill="currentColor" />
+        <rect x="8" y="52" width="12" height="5.5" rx="2.75" fill="currentColor" />
+        {/* right-pointing arrow */}
+        <path
+          d="M30 36 L38 44 L30 52"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+          className={cn(
+            "origin-center transition-transform duration-300",
+            open ? "-scale-x-100" : "scale-x-100",
+          )}
+          style={{ transformBox: "fill-box" }}
+        />
+      </svg>
     </button>
   );
 }
