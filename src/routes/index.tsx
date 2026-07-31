@@ -118,11 +118,11 @@ function Index() {
 
   return (
     <main className="relative flex h-screen w-screen overflow-hidden bg-background text-foreground">
-      {/* Sidebar */}
+      {/* Sidebar (overlay — never affects layout) */}
       <aside
         className={cn(
-          "absolute inset-y-0 left-0 z-30 flex h-full flex-col border-r border-sidebar-border bg-sidebar transition-[width,transform] duration-500 ease-out md:relative",
-          open ? "w-72 translate-x-0" : "w-72 -translate-x-full md:w-0 md:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex h-full w-72 flex-col border-r border-sidebar-border bg-sidebar shadow-2xl transition-transform duration-300 ease-out",
+          open ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <div className="flex min-w-72 flex-1 flex-col overflow-hidden">
