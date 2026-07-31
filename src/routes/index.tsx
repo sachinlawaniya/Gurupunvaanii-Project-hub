@@ -119,18 +119,48 @@ function MenuToggle({
       onClick={onClick}
       aria-label={open ? "Close menu" : "Open menu"}
       className={cn(
-        "grid shrink-0 place-items-center border border-border bg-card text-foreground transition-colors hover:bg-accent",
-        variant === "square"
-          ? "size-10 rounded-lg"
-          : "fixed left-4 top-24 z-20 size-9 rounded-full shadow-lg backdrop-blur",
+        "group z-20 flex shrink-0 flex-col items-center justify-center gap-1.5 border border-border bg-card/95 text-foreground shadow-xl backdrop-blur transition-all hover:scale-105 hover:bg-accent",
+        variant === "floating"
+          ? "fixed left-0 top-24 h-28 w-10 rounded-r-2xl border-l-0"
+          : "h-24 w-9 rounded-r-xl border-l-0",
       )}
     >
-      <span
-        className="text-[10px] font-bold tracking-widest uppercase"
-        style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+      <svg
+        viewBox="0 0 28 80"
+        fill="none"
+        className="h-full w-full"
+        aria-hidden="true"
       >
-        {open ? "Close" : "Menu"}
-      </span>
+        {/* outer rounded frame left edge */}
+        <rect
+          x="2"
+          y="4"
+          width="22"
+          height="72"
+          rx="10"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        />
+        {/* menu bars */}
+        <rect x="7" y="18" width="12" height="6" rx="3" fill="currentColor" />
+        <rect x="7" y="30" width="12" height="6" rx="3" fill="currentColor" />
+        <rect x="7" y="42" width="12" height="6" rx="3" fill="currentColor" />
+        <rect x="7" y="54" width="12" height="6" rx="3" fill="currentColor" />
+        {/* right-pointing arrow */}
+        <path
+          d="M26 36 L32 44 L26 52"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+          className={cn(
+            "origin-center transition-transform",
+            open ? "rotate-180" : "rotate-0",
+          )}
+          style={{ transformBox: "fill-box" }}
+        />
+      </svg>
     </button>
   );
 }
