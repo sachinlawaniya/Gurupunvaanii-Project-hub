@@ -122,7 +122,8 @@ function MenuToggle({
         "group z-20 flex shrink-0 flex-col items-center justify-center gap-1.5 border border-border bg-card/95 text-foreground shadow-xl backdrop-blur transition-all hover:scale-105 hover:bg-accent",
         variant === "floating"
           ? "fixed left-0 top-24 h-28 w-10 rounded-r-2xl border-l-0"
-          : "h-24 w-9 rounded-r-xl border-l-0",
+          : "h-16 w-8 rounded-r-xl border-l-0",
+
       )}
     >
       <svg
