@@ -108,22 +108,17 @@ const ITEMS: Item[] = [
 function MenuToggle({
   open,
   onClick,
-  variant = "square",
 }: {
   open: boolean;
   onClick: () => void;
-  variant?: "square" | "floating";
 }) {
   return (
     <button
       onClick={onClick}
       aria-label={open ? "Close menu" : "Open menu"}
       className={cn(
-        "group z-20 flex shrink-0 flex-col items-center justify-center gap-1.5 border border-border bg-card/95 text-foreground shadow-xl backdrop-blur transition-all hover:scale-105 hover:bg-accent",
-        variant === "floating"
-          ? "fixed left-0 top-24 h-28 w-10 rounded-r-2xl border-l-0"
-          : "h-16 w-8 rounded-r-xl border-l-0",
-
+        "group z-50 flex shrink-0 flex-col items-center justify-center gap-1.5 border border-border/40 bg-card/20 text-foreground shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-card/35",
+        "fixed left-0 top-24 h-16 w-7 rounded-r-xl border-l-0",
       )}
     >
       <svg
@@ -235,30 +230,27 @@ function Index() {
         </div>
       </aside>
 
-      {/* Backdrop */}
+      {/* Backdrop (no blur on main window) */}
       {open && (
         <button
           aria-label="Close menu"
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-30 bg-background/70 backdrop-blur-sm"
+          className="fixed inset-0 z-30 bg-transparent"
         />
       )}
 
       {/* Viewer — always full screen */}
       <section className="relative flex h-full min-w-0 flex-1 flex-col">
-        {active.kind === "URL" || active.kind === "Document" ? (
-          /* Minimal floating menu toggle for iframe views */
-          <MenuToggle open={open} onClick={() => setOpen((v) => !v)} variant="floating" />
-        ) : (
+        {/* Same floating glass toggle on every view */}
+        <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />
+
+        {active.kind === "URL" || active.kind === "Document" ? null : (
           <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
-            <div className="flex shrink-0 items-center gap-3">
-              <MenuToggle open={open} onClick={() => setOpen((v) => !v)} variant="square" />
-              <img
-                src={guruPunvaaniiLogo.url}
-                alt="Guru Punvaanii"
-                className="hidden h-8 w-auto object-contain sm:inline"
-              />
-            </div>
+            <img
+              src={guruPunvaaniiLogo.url}
+              alt="Guru Punvaanii"
+              className="hidden h-8 w-auto shrink-0 object-contain sm:inline"
+            />
             <h1 className="min-w-0 truncate text-center text-base font-semibold tracking-tight sm:text-lg">
               {active.label}
             </h1>
