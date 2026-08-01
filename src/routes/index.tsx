@@ -119,11 +119,8 @@ function MenuToggle({
       onClick={onClick}
       aria-label={open ? "Close menu" : "Open menu"}
       className={cn(
-        "group z-20 flex shrink-0 flex-col items-center justify-center gap-1.5 border border-border bg-card/95 text-foreground shadow-xl backdrop-blur transition-all hover:scale-105 hover:bg-accent",
-        variant === "floating"
-          ? "fixed left-0 top-24 h-28 w-10 rounded-r-2xl border-l-0"
-          : "h-16 w-8 rounded-r-xl border-l-0",
-
+        "group z-50 flex shrink-0 flex-col items-center justify-center gap-1.5 border border-border/40 bg-card/20 text-foreground shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-card/35",
+        "fixed left-0 top-24 h-16 w-7 rounded-r-xl border-l-0",
       )}
     >
       <svg
@@ -235,12 +232,12 @@ function Index() {
         </div>
       </aside>
 
-      {/* Backdrop */}
+      {/* Backdrop (no blur on main window) */}
       {open && (
         <button
           aria-label="Close menu"
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-30 bg-background/70 backdrop-blur-sm"
+          className="fixed inset-0 z-30 bg-transparent"
         />
       )}
 
