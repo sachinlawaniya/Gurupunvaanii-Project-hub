@@ -11,6 +11,8 @@ import {
   Quote,
   ChevronLeft,
   ChevronRight,
+  Menu,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
@@ -117,46 +119,15 @@ function MenuToggle({
       onClick={onClick}
       aria-label={open ? "Close menu" : "Open menu"}
       className={cn(
-        "group z-50 flex shrink-0 flex-col items-center justify-center gap-1.5 border border-border/40 bg-card/20 text-foreground shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-card/35",
-        "fixed left-0 top-24 h-16 w-7 rounded-r-xl border-l-0",
+        "group z-50 grid place-items-center border border-border/40 bg-card/20 text-foreground shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-card/35",
+        "fixed left-0 top-24 h-12 w-9 rounded-r-xl border-l-0",
       )}
     >
-      <svg
-        viewBox="0 0 44 80"
-        fill="none"
-        className="h-full w-full"
-        aria-hidden="true"
-      >
-        {/* outer rounded frame */}
-        <rect
-          x="2"
-          y="4"
-          width="24"
-          height="72"
-          rx="12"
-          stroke="currentColor"
-          strokeWidth="2.5"
-        />
-        {/* menu bars */}
-        <rect x="8" y="19" width="12" height="5.5" rx="2.75" fill="currentColor" />
-        <rect x="8" y="30" width="12" height="5.5" rx="2.75" fill="currentColor" />
-        <rect x="8" y="41" width="12" height="5.5" rx="2.75" fill="currentColor" />
-        <rect x="8" y="52" width="12" height="5.5" rx="2.75" fill="currentColor" />
-        {/* right-pointing arrow */}
-        <path
-          d="M30 36 L38 44 L30 52"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-          className={cn(
-            "origin-center transition-transform duration-300",
-            open ? "-scale-x-100" : "scale-x-100",
-          )}
-          style={{ transformBox: "fill-box" }}
-        />
-      </svg>
+      {open ? (
+        <X className="size-5" strokeWidth={2.5} />
+      ) : (
+        <Menu className="size-5" strokeWidth={2.5} />
+      )}
     </button>
   );
 }
