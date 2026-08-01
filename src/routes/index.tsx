@@ -117,17 +117,14 @@ function MenuToggle({
   return (
     <button
       onClick={onClick}
-      aria-label={open ? "Close menu" : "Open menu"}
+      aria-label="Open menu"
       className={cn(
         "group z-50 grid place-items-center border border-border/40 bg-card/20 text-foreground shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-card/35",
         "fixed left-0 top-24 h-12 w-9 rounded-r-xl border-l-0",
+        open && "pointer-events-none opacity-0",
       )}
     >
-      {open ? (
-        <X className="size-5" strokeWidth={2.5} />
-      ) : (
-        <Menu className="size-5" strokeWidth={2.5} />
-      )}
+      <Menu className="size-5" strokeWidth={2.5} />
     </button>
   );
 }
@@ -148,12 +145,22 @@ function Index() {
       {/* Sidebar (overlay — never affects layout) */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex h-full w-72 flex-col border-r border-sidebar-border bg-sidebar shadow-2xl transition-transform duration-300 ease-out",
+          "fixed inset-y-0 left-0 z-40 flex h-full w-72 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl backdrop-blur-xl transition-transform duration-300 ease-out",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <div className="flex min-w-72 flex-1 flex-col overflow-hidden">
-          <div className="flex items-center gap-3 border-b border-sidebar-border px-6 py-6">
+          <div className="flex items-center justify-end px-3 pt-3">
+            <button
+              onClick={() => setOpen(false)}
+              aria-label="Close menu"
+              className="grid size-9 place-items-center rounded-lg border border-sidebar-border bg-sidebar-accent/40 text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
+            >
+              <X className="size-5" strokeWidth={2.5} />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3 border-b border-sidebar-border px-6 pb-6 pt-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
               E
             </span>
@@ -161,7 +168,7 @@ function Index() {
               <p className="truncate text-lg font-semibold tracking-tight text-sidebar-foreground">
                 Ernika
               </p>
-              <p className="truncate text-xs text-muted-foreground">Experience Center</p>
+              <p className="truncate text-xs text-sidebar-foreground/60">Experience Center</p>
             </div>
           </div>
 
@@ -180,13 +187,13 @@ function Index() {
                   className={cn(
                     "group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition-colors",
                     isActive
-                      ? "bg-sidebar-accent text-sidebar-primary"
-                      : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                      ? "bg-sidebar-accent font-semibold text-sidebar-primary"
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                   )}
                 >
                   <Icon className="size-4 shrink-0" />
                   <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
-                  <span className="shrink-0 rounded-full border border-sidebar-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="shrink-0 rounded-full border border-sidebar-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-sidebar-foreground/60">
                     {item.kind}
                   </span>
                 </button>
@@ -194,9 +201,10 @@ function Index() {
             })}
           </nav>
 
-          <p className="border-t border-sidebar-border px-6 py-4 text-[11px] text-muted-foreground">
+          <p className="border-t border-sidebar-border px-6 py-4 text-[11px] text-sidebar-foreground/60">
             © {new Date().getFullYear()} Ernika
           </p>
+
 
         </div>
       </aside>
