@@ -202,12 +202,12 @@ function MenuToggle({
       onClick={onClick}
       aria-label="Open menu"
       className={cn(
-        "group z-50 grid place-items-center border border-border/40 bg-card/20 text-foreground shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-card/35",
-        "fixed left-0 top-24 h-12 w-9 rounded-r-xl border-l-0",
+        "group z-50 grid place-items-center border border-white/20 bg-black text-white shadow-xl backdrop-blur-md transition-all hover:scale-105 hover:bg-black/90",
+        "fixed left-0 top-24 h-12 w-10 rounded-r-xl border-l-0",
         open && "pointer-events-none opacity-0",
       )}
     >
-      <Menu className="size-5" strokeWidth={2.5} />
+      <Menu className="size-5 text-white" strokeWidth={2.5} />
     </button>
   );
 }
