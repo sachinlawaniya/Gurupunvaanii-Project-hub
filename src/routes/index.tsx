@@ -243,19 +243,16 @@ function Index() {
 
       {/* Viewer — always full screen */}
       <section className="relative flex h-full min-w-0 flex-1 flex-col">
-        {active.kind === "URL" || active.kind === "Document" ? (
-          /* Minimal floating menu toggle for iframe views */
-          <MenuToggle open={open} onClick={() => setOpen((v) => !v)} variant="floating" />
-        ) : (
+        {/* Same floating glass toggle on every view */}
+        <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />
+
+        {active.kind === "URL" || active.kind === "Document" ? null : (
           <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
-            <div className="flex shrink-0 items-center gap-3">
-              <MenuToggle open={open} onClick={() => setOpen((v) => !v)} variant="square" />
-              <img
-                src={guruPunvaaniiLogo.url}
-                alt="Guru Punvaanii"
-                className="hidden h-8 w-auto object-contain sm:inline"
-              />
-            </div>
+            <img
+              src={guruPunvaaniiLogo.url}
+              alt="Guru Punvaanii"
+              className="hidden h-8 w-auto shrink-0 object-contain sm:inline"
+            />
             <h1 className="min-w-0 truncate text-center text-base font-semibold tracking-tight sm:text-lg">
               {active.label}
             </h1>
