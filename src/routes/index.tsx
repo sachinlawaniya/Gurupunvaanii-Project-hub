@@ -19,9 +19,55 @@ import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
 import render2 from "@/assets/ernika_img_8.jpg.asset.json";
 import render3 from "@/assets/ernika_img_5.jpg.asset.json";
 import render4 from "@/assets/ernika_img_11.jpg.asset.json";
-import masterPlan from "@/assets/masterplan.webp.asset.json";
-import brochure from "@/assets/ernika-brochure.pdf.asset.json";
+import masterPlanPdf from "@/assets/Ernika-3d-master-plan.pdf";
+import brochurePdf from "@/assets/ernika-brochure.pdf";
 import guruPunvaaniiLogo from "@/assets/gurupunvaanii-logo.png.asset.json";
+
+// Import all uploaded images dynamically from the gallery folder
+const galleryImageModules = import.meta.glob<string>(
+  "@/assets/gallery/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}",
+  { eager: true, import: "default" }
+);
+
+const galleryImagesFromFolder = Object.values(galleryImageModules);
+const fallbackRenders = [render1.url, render2.url, render3.url, render4.url];
+const galleryImages =
+  galleryImagesFromFolder.length > 0 ? galleryImagesFromFolder : fallbackRenders;
+
+function getImageTitle(url: string): string {
+  try {
+    const filename = url.split("/").pop()?.split("?")[0] || "";
+    const decoded = decodeURIComponent(filename).replace(/\.[^/.]+$/, "");
+
+    const titleMap: Record<string, string> = {
+      AMPYTHEETR: "Amphitheatre",
+      "DRONEV 2": "Aerial Drone View",
+      MODERN_VILLA: "Modern Villa",
+      NATURE_TRAIL: "Nature Trail",
+      "New Arch": "Entrance Arch",
+      "PARK (1)": "Central Park",
+      RUGBY: "Sports & Rugby Ground",
+      SKATING: "Skating Rink",
+      "STREET VIEW": "Street View & Internal Roads",
+      SUNDAIL: "Sundial Park",
+      baseball: "Baseball Court",
+      "butterfly garden (1)": "Butterfly Garden",
+    };
+
+    const key = Object.keys(titleMap).find((k) =>
+      decoded.toLowerCase().includes(k.toLowerCase())
+    );
+    if (key) return titleMap[key];
+
+    return decoded
+      .replace(/[\(_\)-]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  } catch {
+    return "Render";
+  }
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -74,8 +120,8 @@ const ITEMS: Item[] = [
     label: "Render",
     kind: "Gallery",
     icon: ImageIcon,
-    src: render1.url,
-    images: [render1.url, render2.url, render3.url, render4.url],
+    src: galleryImages[0],
+    images: galleryImages,
   },
   {
     id: "3d-video",
@@ -87,17 +133,18 @@ const ITEMS: Item[] = [
   {
     id: "master-plan",
     label: "3D Master Plan",
-    kind: "Image",
+    kind: "Document",
     icon: Map,
-    src: masterPlan.url,
+    src: masterPlanPdf || "/Ernika-3d-master-plan.pdf",
   },
   {
     id: "brochure",
     label: "Brochure",
     kind: "Document",
     icon: FileText,
-    src: brochure.url,
+    src: brochurePdf || "/ernika-brochure.pdf",
   },
+  /*
   {
     id: "testimonial",
     label: "Testimonial",
@@ -105,6 +152,7 @@ const ITEMS: Item[] = [
     icon: Quote,
     src: "https://www.youtube.com/embed/aqz-KE-bpKQ",
   },
+  */
 ];
 
 function MenuToggle({
@@ -140,12 +188,27 @@ function Index() {
     setSlide(0);
   }, [activeId]);
 
+  useEffect(() => {
+    if (active.kind !== "Gallery" || images.length <= 1) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        setSlide((s) => (s - 1 + images.length) % images.length);
+      } else if (e.key === "ArrowRight") {
+        setSlide((s) => (s + 1) % images.length);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [active.kind, images.length]);
+
   return (
     <main className="relative flex h-screen w-screen overflow-hidden bg-background text-foreground">
       {/* Sidebar (overlay — never affects layout) */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex h-full w-72 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl backdrop-blur-xl transition-transform duration-300 ease-out",
+          "fixed inset-y-0 left-0 z-40 flex h-full w-72 flex-col border-r border-white/20 bg-white/30 text-sidebar-foreground shadow-2xl backdrop-blur-2xl transition-transform duration-300 ease-out",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -154,24 +217,11 @@ function Index() {
             <button
               onClick={() => setOpen(false)}
               aria-label="Close menu"
-              className="grid size-9 place-items-center rounded-lg border border-sidebar-border bg-sidebar-accent/40 text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
+              className="grid size-9 place-items-center rounded-lg border border-sidebar-border/40 bg-sidebar-accent/30 text-sidebar-foreground backdrop-blur-md transition-colors hover:bg-sidebar-accent/60"
             >
               <X className="size-5" strokeWidth={2.5} />
             </button>
           </div>
-
-          <div className="flex items-center gap-3 border-b border-sidebar-border px-6 pb-6 pt-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-sm font-black text-primary-foreground">
-              E
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-lg font-semibold tracking-tight text-sidebar-foreground">
-                Ernika
-              </p>
-              <p className="truncate text-xs text-sidebar-foreground/60">Experience Center</p>
-            </div>
-          </div>
-
 
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             {ITEMS.map((item) => {
@@ -185,10 +235,10 @@ function Index() {
                     setOpen(false);
                   }}
                   className={cn(
-                    "group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition-colors",
+                    "group flex w-full items-center gap-3 rounded-lg px-3.5 py-3 text-left text-sm transition-all",
                     isActive
-                      ? "bg-sidebar-accent font-semibold text-sidebar-primary"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                      ? "bg-sidebar-accent/80 font-semibold text-sidebar-primary shadow-sm backdrop-blur-md"
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground",
                   )}
                 >
                   <Icon className="size-4 shrink-0" />
@@ -201,8 +251,6 @@ function Index() {
           <p className="border-t border-sidebar-border px-6 py-4 text-[11px] text-sidebar-foreground/60">
             © {new Date().getFullYear()} Ernika
           </p>
-
-
         </div>
       </aside>
 
@@ -239,51 +287,103 @@ function Index() {
           </header>
         )}
 
-
-
         <div className="relative min-h-0 flex-1 bg-background">
           {active.kind === "Gallery" && images.length > 0 ? (
-            <>
+            <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-black/95">
               <img
+                key={images[slide]}
                 src={images[slide]}
                 alt={`${active.label} ${slide + 1} — Ernika project`}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain transition-opacity duration-300"
               />
-              <button
-                onClick={() => setSlide((s) => (s - 1 + images.length) % images.length)}
-                aria-label="Previous image"
-                className="absolute left-4 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-border bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-accent"
-              >
-                <ChevronLeft className="size-5" />
-              </button>
-              <button
-                onClick={() => setSlide((s) => (s + 1) % images.length)}
-                aria-label="Next image"
-                className="absolute right-4 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-border bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-accent"
-              >
-                <ChevronRight className="size-5" />
-              </button>
-              <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-2 backdrop-blur">
+
+              {/* Title & Counter Overlay */}
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-full border border-white/10 bg-black/60 px-4 py-1.5 text-xs font-medium text-white/90 backdrop-blur-md shadow-lg">
+                <span>{getImageTitle(images[slide])}</span>
+                <span className="h-3 w-px bg-white/20" />
+                <span className="text-white/60">
+                  {slide + 1} / {images.length}
+                </span>
+              </div>
+
+              {/* Prev / Next Navigation Buttons */}
+              {images.length > 1 && (
+                <>
+                  <button
+                    onClick={() => setSlide((s) => (s - 1 + images.length) % images.length)}
+                    aria-label="Previous image"
+                    className="absolute left-4 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/50 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-black/80 hover:border-white/30 active:scale-95"
+                  >
+                    <ChevronLeft className="size-6" />
+                  </button>
+                  <button
+                    onClick={() => setSlide((s) => (s + 1) % images.length)}
+                    aria-label="Next image"
+                    className="absolute right-4 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/50 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-black/80 hover:border-white/30 active:scale-95"
+                  >
+                    <ChevronRight className="size-6" />
+                  </button>
+                </>
+              )}
+
+              {/* Bottom Thumbnail Strip */}
+              <div className="absolute bottom-5 left-1/2 flex max-w-[90vw] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-full border border-white/10 bg-black/60 px-3 py-2 backdrop-blur-md shadow-lg scrollbar-none">
                 {images.map((img, i) => (
                   <button
                     key={img}
                     onClick={() => setSlide(i)}
                     aria-label={`Go to image ${i + 1}`}
                     className={cn(
-                      "h-2 rounded-full transition-all",
-                      i === slide ? "w-6 bg-primary" : "w-2 bg-muted-foreground/50",
+                      "group relative h-10 w-14 shrink-0 overflow-hidden rounded-md border transition-all",
+                      i === slide
+                        ? "border-primary ring-2 ring-primary/50 scale-105"
+                        : "border-white/20 opacity-50 hover:opacity-100 hover:border-white/50"
                     )}
-                  />
+                  >
+                    <img
+                      src={img}
+                      alt={`Thumbnail ${i + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
                 ))}
               </div>
-            </>
+            </div>
           ) : active.kind === "Image" ? (
             <img
               src={active.src}
               alt={`${active.label} — Ernika project`}
               className="h-full w-full object-contain"
             />
-
+          ) : active.kind === "Document" ? (
+            <div className="relative flex h-full w-full flex-col bg-slate-900">
+              <div className="flex items-center justify-between border-b border-white/10 bg-black/60 px-6 py-2.5 text-white backdrop-blur z-10">
+                <span className="text-sm font-semibold tracking-wide">
+                  {active.label} (PDF)
+                </span>
+                <a
+                  href={active.src}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download={`${active.label}.pdf`}
+                  className="flex items-center gap-2 rounded-lg bg-primary px-4 py-1.5 text-xs font-bold text-primary-foreground shadow transition hover:opacity-90 active:scale-95"
+                >
+                  <FileText className="size-4" />
+                  Open / Download PDF
+                </a>
+              </div>
+              <iframe
+                key={active.id}
+                src={
+                  active.id === "master-plan"
+                    ? `${active.src}#toolbar=0&navpanes=0&scrollbar=0`
+                    : active.src
+                }
+                title={active.label}
+                className="h-full w-full flex-1 border-0"
+                allow="fullscreen"
+              />
+            </div>
           ) : (
             <iframe
               key={active.id}
@@ -295,7 +395,6 @@ function Index() {
             />
           )}
         </div>
-
       </section>
     </main>
   );
