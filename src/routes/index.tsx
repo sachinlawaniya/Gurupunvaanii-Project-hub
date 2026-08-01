@@ -11,6 +11,8 @@ import {
   Quote,
   ChevronLeft,
   ChevronRight,
+  Menu,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
