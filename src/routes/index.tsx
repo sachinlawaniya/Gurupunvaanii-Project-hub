@@ -108,11 +108,9 @@ const ITEMS: Item[] = [
 function MenuToggle({
   open,
   onClick,
-  variant = "square",
 }: {
   open: boolean;
   onClick: () => void;
-  variant?: "square" | "floating";
 }) {
   return (
     <button
