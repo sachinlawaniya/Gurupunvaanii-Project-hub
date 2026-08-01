@@ -193,9 +193,6 @@ function Index() {
                 >
                   <Icon className="size-4 shrink-0" />
                   <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
-                  <span className="shrink-0 rounded-full border border-sidebar-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-sidebar-foreground/60">
-                    {item.kind}
-                  </span>
                 </button>
               );
             })}
