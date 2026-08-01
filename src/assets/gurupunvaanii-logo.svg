@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="320" height="80">
+  <!-- Gradient definitions -->
+  <defs>
+    <linearGradient id="gpGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E5C158" />
+      <stop offset="50%" stop-color="#C59B27" />
+      <stop offset="100%" stop-color="#9E7611" />
+    </linearGradient>
+    <linearGradient id="gpTeal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F4C5C" />
+      <stop offset="100%" stop-color="#0B2B33" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Emblem Icon -->
+  <g transform="translate(10, 8)">
+    <!-- Outer Shield / Peak -->
+    <path d="M 32 4 L 58 24 L 58 56 L 32 64 L 6 56 L 6 24 Z" fill="none" stroke="url(#gpGold)" stroke-width="2.5" stroke-linejoin="round"/>
+    
+    <!-- House / Roof Accent -->
+    <path d="M 32 12 L 48 26 L 44 26 L 44 48 L 20 48 L 20 26 L 16 26 Z" fill="url(#gpGold)" opacity="0.9"/>
+    
+    <!-- Inner Door / Archway -->
+    <path d="M 27 48 L 27 34 C 27 31 37 31 37 34 L 37 48 Z" fill="#0B2B33"/>
+    
+    <!-- Leaf / Growth Accent -->
+    <path d="M 32 18 C 38 24 40 32 32 40 C 24 32 26 24 32 18 Z" fill="#E5C158" opacity="0.6"/>
+  </g>
+
+  <!-- Brand Text -->
+  <g transform="translate(80, 22)">
+    <!-- Primary Name -->
+    <text x="0" y="24" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="20" letter-spacing="1.5" fill="currentColor">
+      GURU PUNVAANII
+    </text>
+    <!-- Tagline / Subtitle -->
+    <text x="0" y="40" font-family="system-ui, -apple-system, sans-serif" font-weight="500" font-size="9" letter-spacing="3.5" fill="url(#gpGold)">
+      REAL ESTATE DEVELOPERS
+    </text>
+  </g>
+</svg>

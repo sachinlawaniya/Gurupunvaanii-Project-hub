@@ -21,7 +21,42 @@ import render3 from "@/assets/ernika_img_5.jpg.asset.json";
 import render4 from "@/assets/ernika_img_11.jpg.asset.json";
 import masterPlanPdf from "@/assets/Ernika-3d-master-plan.pdf";
 import brochurePdf from "@/assets/ernika-brochure.pdf";
-import guruPunvaaniiLogo from "@/assets/gurupunvaanii-logo.png.asset.json";
+import guruPunvaaniiLogoPng from "@/assets/gurupunvaanii-logo.png";
+import guruPunvaaniiLogoSvg from "@/assets/gurupunvaanii-logo.svg";
+import guruPunvaaniiLogoJson from "@/assets/gurupunvaanii-logo.png.asset.json";
+
+function BrandLogo({ className }: { className?: string }) {
+  const [imgSrc, setImgSrc] = useState<string>(guruPunvaaniiLogoPng || "/gurupunvaanii-logo.png");
+  const [hasError, setHasError] = useState(false);
+
+  const handleError = () => {
+    if (imgSrc !== guruPunvaaniiLogoSvg) {
+      setImgSrc(guruPunvaaniiLogoSvg);
+    } else {
+      setHasError(true);
+    }
+  };
+
+  if (hasError) {
+    return (
+      <div className={cn("flex items-center gap-2 font-bold tracking-tight text-primary", className)}>
+        <span className="flex size-8 items-center justify-center rounded-lg bg-amber-500/20 text-amber-600 font-extrabold text-sm border border-amber-500/30">
+          GP
+        </span>
+        <span className="text-sm font-bold uppercase tracking-wider">Guru Punvaanii</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={imgSrc || guruPunvaaniiLogoJson?.url}
+      alt="Guru Punvaanii"
+      className={cn("h-8 w-auto shrink-0 object-contain", className)}
+      onError={handleError}
+    />
+  );
+}
 
 // Import all uploaded images dynamically from the gallery folder
 const galleryImageModules = import.meta.glob<string>(
@@ -183,6 +218,30 @@ function Index() {
   const active = ITEMS.find((i) => i.id === activeId)!;
   const images = active.images ?? [];
   const [slide, setSlide] = useState(0);
+  const [fitMode, setFitMode] = useState<"cover" | "contain">("cover");
+
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    const distance = touchStart - touchEnd;
+    const minSwipeDistance = 40;
+    if (distance > minSwipeDistance) {
+      setSlide((s) => (s + 1) % images.length);
+    } else if (distance < -minSwipeDistance) {
+      setSlide((s) => (s - 1 + images.length) % images.length);
+    }
+  };
 
   useEffect(() => {
     setSlide(0);
@@ -270,11 +329,7 @@ function Index() {
 
         {active.kind === "URL" || active.kind === "Document" ? null : (
           <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
-            <img
-              src={guruPunvaaniiLogo.url}
-              alt="Guru Punvaanii"
-              className="hidden h-8 w-auto shrink-0 object-contain sm:inline"
-            />
+            <BrandLogo className="h-7 sm:h-9 w-auto shrink-0 inline-block" />
             <h1 className="min-w-0 truncate text-center text-base font-semibold tracking-tight sm:text-lg">
               {active.label}
             </h1>
@@ -289,21 +344,47 @@ function Index() {
 
         <div className="relative min-h-0 flex-1 bg-background">
           {active.kind === "Gallery" && images.length > 0 ? (
-            <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-black/95">
-              <img
-                key={images[slide]}
-                src={images[slide]}
-                alt={`${active.label} ${slide + 1} — Ernika project`}
-                className="h-full w-full object-contain transition-opacity duration-300"
-              />
+            <div
+              className="relative h-full w-full overflow-hidden bg-black/95 select-none"
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+            >
+              {/* Smooth Horizontal Sliding Track */}
+              <div
+                className="flex h-full w-full transition-transform duration-500 ease-out"
+                style={{ transform: `translateX(-${slide * 100}%)` }}
+              >
+                {images.map((imgUrl, idx) => (
+                  <div key={imgUrl + idx} className="h-full w-full shrink-0 flex-none relative">
+                    <img
+                      src={imgUrl}
+                      alt={`${active.label} ${idx + 1} — Ernika project`}
+                      className={cn(
+                        "h-full w-full transition-all duration-300",
+                        fitMode === "cover" ? "object-cover" : "object-contain"
+                      )}
+                      draggable={false}
+                    />
+                  </div>
+                ))}
+              </div>
 
               {/* Title & Counter Overlay */}
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-full border border-white/10 bg-black/60 px-4 py-1.5 text-xs font-medium text-white/90 backdrop-blur-md shadow-lg">
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2.5 rounded-full border border-white/10 bg-black/60 px-4 py-1.5 text-xs font-medium text-white/90 backdrop-blur-md shadow-lg z-20">
                 <span>{getImageTitle(images[slide])}</span>
                 <span className="h-3 w-px bg-white/20" />
                 <span className="text-white/60">
                   {slide + 1} / {images.length}
                 </span>
+                <span className="h-3 w-px bg-white/20" />
+                <button
+                  onClick={() => setFitMode((m) => (m === "cover" ? "contain" : "cover"))}
+                  className="rounded bg-white/20 px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase text-white hover:bg-white/35 transition-colors"
+                  title="Toggle Fill Screen / Fit Image"
+                >
+                  {fitMode === "cover" ? "Fill Screen ⛶" : "Fit Aspect 🗖"}
+                </button>
               </div>
 
               {/* Prev / Next Navigation Buttons */}
@@ -312,14 +393,14 @@ function Index() {
                   <button
                     onClick={() => setSlide((s) => (s - 1 + images.length) % images.length)}
                     aria-label="Previous image"
-                    className="absolute left-4 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/50 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-black/80 hover:border-white/30 active:scale-95"
+                    className="absolute left-4 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/50 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-black/80 hover:border-white/30 active:scale-95 z-20"
                   >
                     <ChevronLeft className="size-6" />
                   </button>
                   <button
                     onClick={() => setSlide((s) => (s + 1) % images.length)}
                     aria-label="Next image"
-                    className="absolute right-4 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/50 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-black/80 hover:border-white/30 active:scale-95"
+                    className="absolute right-4 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/50 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 hover:bg-black/80 hover:border-white/30 active:scale-95 z-20"
                   >
                     <ChevronRight className="size-6" />
                   </button>
@@ -327,7 +408,7 @@ function Index() {
               )}
 
               {/* Bottom Thumbnail Strip */}
-              <div className="absolute bottom-5 left-1/2 flex max-w-[90vw] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-full border border-white/10 bg-black/60 px-3 py-2 backdrop-blur-md shadow-lg scrollbar-none">
+              <div className="absolute bottom-5 left-1/2 flex max-w-[90vw] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-full border border-white/10 bg-black/60 px-3 py-2 backdrop-blur-md shadow-lg scrollbar-none z-20">
                 {images.map((img, i) => (
                   <button
                     key={img}
@@ -353,7 +434,10 @@ function Index() {
             <img
               src={active.src}
               alt={`${active.label} — Ernika project`}
-              className="h-full w-full object-contain"
+              className={cn(
+                "h-full w-full transition-all duration-300",
+                fitMode === "cover" ? "object-cover" : "object-contain"
+              )}
             />
           ) : active.kind === "Document" ? (
             <div className="relative flex h-full w-full flex-col bg-slate-900">
