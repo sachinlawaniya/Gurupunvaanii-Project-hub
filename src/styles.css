@@ -1,6 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&display=swap');
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+
+.font-logo {
+  font-family: 'Cinzel Decorative', 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-serif-luxury {
+  font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -150,5 +159,21 @@
   #root {
     height: 100%;
     overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+  }
+
+  img, iframe {
+    -webkit-user-drag: none;
+    user-drag: none;
+    pointer-events: auto;
+  }
+}
+
+@media print {
+  html, body {
+    display: none !important;
   }
 }
