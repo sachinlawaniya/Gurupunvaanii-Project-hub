@@ -289,12 +289,14 @@ const ITEMS: Item[] = [
   {
     id: "proximity",
     label: "Nearby Landmarks",
+    label: "Nearby Landmarks",
     kind: "URL",
     icon: MapPin,
     src: "https://ernika-proximities.gurupunvaanii.com/",
   },
   {
     id: "render",
+    label: "Visual Gallery",
     label: "Visual Gallery",
     kind: "Gallery",
     icon: ImageIcon,
@@ -303,6 +305,7 @@ const ITEMS: Item[] = [
   },
   {
     id: "3d-video",
+    label: "3D Walkthrough",
     label: "3D Walkthrough",
     kind: "URL",
     icon: Video,
