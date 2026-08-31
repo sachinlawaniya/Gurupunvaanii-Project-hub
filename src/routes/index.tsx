@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import {
@@ -42,6 +42,8 @@ import {
   Instagram,
   Facebook,
   Youtube,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
@@ -347,16 +349,52 @@ function LandingPage() {
     return () => clearInterval(interval);
   }, [isTimerActive, timerSeconds]);
 
+  // Sanity Projects State
+  const [sanityProjects, setSanityProjects] = useState<RealEstateProject[]>([]);
+
+  useEffect(() => {
+    import('@/lib/sanity').then(({ sanityClient }) => {
+      sanityClient.fetch(`*[_type == "project" && isHidden != true]`).then((data: any[]) => {
+        if (data && data.length > 0) {
+          const formatted = data.map(p => {
+            // Map static paths to Vite imported assets for local images
+            let actualLogoUrl = p.logoUrl;
+            if (actualLogoUrl === "/ernika-logo.webp") actualLogoUrl = ernikaLogoPng;
+            if (actualLogoUrl === "/exotica-logo.png") actualLogoUrl = exoticaLogoPng;
+            if (actualLogoUrl === "/ekansh-logo.png") actualLogoUrl = ekanshLogoPng;
+
+            return {
+              id: p._id.replace('project-', ''),
+              name: p.name,
+              category: p.category,
+              status: p.status,
+              location: p.location,
+              tag: p.tag,
+              totalAcres: p.totalAcres,
+              totalUnits: p.totalUnits,
+              experienceUrl: p.experienceUrl || `/${p._id.replace('project-', '')}`,
+              isFeatured: p.isFeatured,
+              logoUrl: actualLogoUrl,
+            };
+          });
+          setSanityProjects(formatted);
+        }
+      }).catch(err => console.error("Sanity fetch error:", err));
+    });
+  }, []);
+
+  const activeProjects = sanityProjects.length > 0 ? sanityProjects : MASTER_PROJECTS;
+
   // Selected Project Object
   const selectedProject = useMemo(() => {
-    return MASTER_PROJECTS.find((p) => p.id === selectedProjectId) || MASTER_PROJECTS[0];
-  }, [selectedProjectId]);
+    return activeProjects.find((p) => p.id === selectedProjectId) || activeProjects[0];
+  }, [selectedProjectId, activeProjects]);
 
   // Filtered Projects by Category
   const filteredProjects = useMemo(() => {
-    if (activeCategory === "All") return MASTER_PROJECTS;
-    return MASTER_PROJECTS.filter((p) => p.category === activeCategory);
-  }, [activeCategory]);
+    if (activeCategory === "All") return activeProjects;
+    return activeProjects.filter((p) => p.category === activeCategory);
+  }, [activeCategory, activeProjects]);
 
   // Step motivation quotes
   const stepMotivations: Record<number, string> = {
@@ -653,11 +691,11 @@ function LandingPage() {
                     : "border-[#e8d9bc] bg-gradient-to-br from-white to-[#fdf6e3] shadow-sm hover:border-[#b8862e] hover:-translate-y-0.5 hover:shadow-md"
                 );
 
-                if (isErnika) {
+                if (proj.experienceUrl) {
                   return (
                     <Link
                       key={proj.id}
-                      to="/ernika"
+                      to={proj.experienceUrl as any}
                       onClick={() => setSelectedProjectId(proj.id)}
                       className={cardClassName}
                     >
@@ -1564,12 +1602,20 @@ type TestimonialVideo = {
 type Item = {
   id: string;
   label: string;
-  kind: "URL" | "Image" | "Gallery" | "Document" | "VideoSlider";
+  kind: "URL" | "Image" | "Gallery" | "Document" | "VideoSlider" | "LocalVideo" | "Empty" | "Dropdown";
   icon: LucideIcon;
   src: string;
   images?: string[];
+  imageTitlesMap?: Record<string, string>;
   videos?: TestimonialVideo[];
   rotate?: number;
+  dropdownItems?: Item[];
+};
+
+const IconMap: Record<string, LucideIcon> = {
+  LayoutGrid, MapPin, ImageIcon, Video, Tv, Map, FileText, Quote, Home, Cog,
+  LayoutGridIcon: LayoutGrid, MapPinIcon: MapPin, ImageIconIcon: ImageIcon, VideoIcon: Video,
+  TvIcon: Tv, MapIcon: Map, FileTextIcon: FileText, QuoteIcon: Quote
 };
 
 const ITEMS: Item[] = [
@@ -1711,13 +1757,324 @@ function MenuToggle({
 }
 
 export function IndexComponent() {
+  const { projectId } = useParams({ strict: false }) as any;
+  const targetId = projectId || "ernika";
   const [open, setOpen] = useState(true);
-  const [activeId, setActiveId] = useState(ITEMS[0].id);
-  const active = ITEMS.find((i) => i.id === activeId)!;
+  const [sanityData, setSanityData] = useState<any>(null);
+
+  let displayLogo = sanityData?.logoUrl || ernikaLogoPng;
+  if (displayLogo === "/ernika-logo.webp") displayLogo = ernikaLogoPng;
+  if (displayLogo === "/exotica-logo.png") displayLogo = exoticaLogoPng;
+  if (displayLogo === "/ekansh-logo.png") displayLogo = ekanshLogoPng;
+
+  useEffect(() => {
+    import('@/lib/sanity').then(({ sanityClient }) => {
+      sanityClient.fetch(`*[_type == "project" && _id == "project-${targetId}"][0]{
+        ...,
+        galleryUploads[]{
+          "url": asset->url,
+          title
+        },
+        constructionUploads[]{
+          "url": asset->url,
+          title
+        },
+        sidebarNavigation[]{
+          ...,
+          "fileUrl": fileAsset.asset->url,
+          dropdownItems[]{
+            ...,
+            "fileUrl": fileAsset.asset->url,
+            subDropdownItems[]{
+              ...,
+              "fileUrl": fileAsset.asset->url
+            }
+          }
+        }
+      }`).then(data => {
+         setSanityData(data);
+      }).catch(err => console.error(err));
+    });
+  }, [targetId]);
+
+  const getEmbedUrl = (url: string) => {
+    if (!url) return url;
+    const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
+    const match = url.match(youtubeRegex);
+    if (match && match[1]) {
+      return `https://www.youtube.com/embed/${match[1]}?autoplay=1&rel=0`;
+    }
+    
+    if (url.includes('drive.google.com/file/d/')) {
+      return url.replace(/\/view.*$/, '/preview');
+    }
+    
+    // Prevent Sanity/external PDFs from auto-downloading by forcing them through Google Docs Viewer
+    if (url.startsWith('http') && url.toLowerCase().includes('.pdf')) {
+      return `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
+    }
+    
+    return url;
+  };
+
+  const dynamicItems = useMemo(() => {
+    if (sanityData?.sidebarNavigation && sanityData.sidebarNavigation.length > 0) {
+      return sanityData.sidebarNavigation.map((navItem: any) => {
+        const Icon = IconMap[navItem.icon] || LayoutGrid;
+        
+        let mappedDropdownItems: Item[] | undefined;
+        if (navItem.kind === "Dropdown" && navItem.dropdownItems) {
+          mappedDropdownItems = navItem.dropdownItems.map((sub: any) => {
+            let src = getEmbedUrl(sub.fileUrl || sub.src) || "";
+            let mappedImages = undefined;
+            let imageTitlesMap: Record<string, string> = {};
+
+            if (sub.kind === "Gallery") {
+              if (sub.id === "2d-construction") {
+                const uploadsUrls = sanityData?.constructionUploads?.map((u:any) => u.url) || [];
+                const merged = [...(sanityData?.constructionImages || []), ...uploadsUrls].filter(Boolean);
+                if (merged.length > 0) mappedImages = merged;
+                
+                sanityData?.constructionUploads?.forEach((u:any) => {
+                  if (u.url && u.title) imageTitlesMap[u.url] = u.title;
+                });
+              } else {
+                const uploadsUrls = sanityData?.galleryUploads?.map((u:any) => u.url) || [];
+                const merged = [...(sanityData?.galleryUrls || []), ...uploadsUrls].filter(Boolean);
+                if (merged.length > 0) mappedImages = merged;
+                
+                sanityData?.galleryUploads?.forEach((u:any) => {
+                  if (u.url && u.title) imageTitlesMap[u.url] = u.title;
+                });
+              }
+              if (!src && mappedImages && mappedImages.length > 0) {
+                src = mappedImages[0];
+              }
+            }
+            
+            let mappedSubDropdownItems: Item[] | undefined;
+            if (sub.kind === "Dropdown" && sub.subDropdownItems) {
+               mappedSubDropdownItems = sub.subDropdownItems.map((subSub: any) => {
+                 return {
+                   id: subSub.id,
+                   label: subSub.label,
+                   kind: subSub.kind,
+                   icon: IconMap[subSub.icon] || LayoutGrid,
+                   src: getEmbedUrl(subSub.fileUrl || subSub.src) || ""
+                 } as Item;
+               });
+            }
+
+            return {
+              id: sub.id,
+              label: sub.label,
+              kind: sub.kind,
+              icon: IconMap[sub.icon] || LayoutGrid,
+              src: src,
+              images: mappedImages,
+              imageTitlesMap: imageTitlesMap,
+              dropdownItems: mappedSubDropdownItems
+            } as Item;
+          });
+        }
+
+        let src = navItem.kind === "Dropdown" ? "" : (getEmbedUrl(navItem.fileUrl || navItem.src) || "");
+        let mappedImages = undefined;
+        let imageTitlesMap: Record<string, string> = {};
+        let mappedVideos = undefined;
+
+        if (navItem.kind === "Gallery") {
+          if (navItem.id === "2d-construction") {
+            const uploadsUrls = sanityData?.constructionUploads?.map((u:any) => u.url) || [];
+            const merged = [...(sanityData?.constructionImages || []), ...uploadsUrls].filter(Boolean);
+            if (merged.length > 0) mappedImages = merged;
+            
+            sanityData?.constructionUploads?.forEach((u:any) => {
+              if (u.url && u.title) imageTitlesMap[u.url] = u.title;
+            });
+          } else {
+            const uploadsUrls = sanityData?.galleryUploads?.map((u:any) => u.url) || [];
+            const merged = [...(sanityData?.galleryUrls || []), ...uploadsUrls].filter(Boolean);
+            if (merged.length > 0) mappedImages = merged;
+            
+            sanityData?.galleryUploads?.forEach((u:any) => {
+              if (u.url && u.title) imageTitlesMap[u.url] = u.title;
+            });
+          }
+          if (!src && mappedImages && mappedImages.length > 0) {
+            src = mappedImages[0];
+          }
+        }
+
+        if (navItem.kind === "VideoSlider" && sanityData?.testimonials?.length > 0) {
+          mappedVideos = sanityData.testimonials.map((t: any, i: number) => {
+             const rawUrl = t.url || "";
+             const match = rawUrl.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
+             const vId = match ? match[1] : rawUrl;
+             return {
+               id: `v${i}`,
+               title: t.title || `Testimonial ${i + 1}`,
+               type: rawUrl.toLowerCase().includes('.mp4') ? "local" : "youtube",
+               src: vId
+             };
+          });
+          if (!src && mappedVideos.length > 0) {
+            src = mappedVideos[0].src;
+          }
+        }
+
+        return {
+          id: navItem.id,
+          label: navItem.label,
+          kind: navItem.kind,
+          icon: Icon,
+          src: src,
+          images: mappedImages,
+          imageTitlesMap: imageTitlesMap,
+          videos: mappedVideos,
+          dropdownItems: mappedDropdownItems
+        } as Item;
+      });
+    }
+
+    const updatedItems = ITEMS.map(item => {
+      // Map Sanity URLs if available, otherwise fallback to Ernika's hardcoded defaults ONLY if the project is 'ernika'.
+      if (item.id === "inventory") {
+         return { ...item, src: sanityData?.inventoryUrl || (targetId === "ernika" ? item.src : "") };
+      }
+      if (item.id === "proximity") {
+         return { ...item, src: sanityData?.proximityUrl || (targetId === "ernika" ? item.src : "") };
+      }
+      if (item.id === "3d-video") {
+         const rawUrl = sanityData?.videoUrl || (targetId === "ernika" ? item.src : "");
+         const url = getEmbedUrl(rawUrl);
+         const isMp4 = url.toLowerCase().includes('.mp4');
+         return { ...item, kind: (isMp4 ? "LocalVideo" : "URL") as any, src: url };
+      }
+      if (item.id === "2d-construction") {
+         if (sanityData?.constructionImages?.length > 0) {
+            return { ...item, kind: "Gallery" as const, src: sanityData.constructionImages[0], images: sanityData.constructionImages };
+         }
+         const rawUrl = sanityData?.constructionVideoUrl || (targetId === "ernika" ? item.src : "");
+         const url = getEmbedUrl(rawUrl);
+         const isMp4 = url.toLowerCase().includes('.mp4');
+         return { ...item, kind: (isMp4 ? "LocalVideo" : "URL") as any, src: url };
+      }
+      if (item.id === "master-plan") {
+         const rawUrl = sanityData?.masterPlanUrl || (targetId === "ernika" ? item.src : "");
+         if (rawUrl) {
+           const url = getEmbedUrl(rawUrl);
+           const isPdf = rawUrl.toLowerCase().includes('.pdf');
+           const isExternalPdf = isPdf && rawUrl.startsWith('http');
+           const isDrive = url.includes('drive.google.com');
+           const kind = (isDrive || isExternalPdf) ? "URL" : (isPdf ? "Document" : "Image");
+           return { ...item, kind: kind as any, src: url };
+         }
+         return { ...item, src: "" };
+      }
+      if (item.id === "brochure") {
+         const rawUrl = sanityData?.brochureUrl || (targetId === "ernika" ? item.src : "");
+         if (rawUrl) {
+           const url = getEmbedUrl(rawUrl);
+           const isPdf = rawUrl.toLowerCase().includes('.pdf');
+           const isExternalPdf = isPdf && rawUrl.startsWith('http');
+           const isDrive = url.includes('drive.google.com');
+           const kind = (isDrive || isExternalPdf) ? "URL" : (isPdf ? "Document" : "URL");
+           return { ...item, kind: kind as any, src: url };
+         }
+         return { ...item, src: "" };
+      }
+      if (item.id === "testimonial") {
+         if (sanityData?.testimonialUrl) {
+           return { ...item, kind: "URL" as const, src: getEmbedUrl(sanityData.testimonialUrl) };
+         }
+         return { ...item, src: targetId === "ernika" ? item.src : "" };
+      }
+      if (item.id === "render") {
+         if (sanityData?.galleryUrls && sanityData.galleryUrls.length > 0) {
+            return { ...item, kind: "Gallery" as const, src: sanityData.galleryUrls[0], images: sanityData.galleryUrls };
+         }
+         return { ...item, src: targetId === "ernika" ? item.src : "" };
+      }
+      
+      // For all other unmapped tabs, if this is not the 'ernika' project, we hide them.
+      if (targetId !== "ernika") {
+        return { ...item, src: "" };
+      }
+      
+      return item;
+    });
+
+    // Only show items that have a valid src
+    const validItems = updatedItems.filter(item => item.src && item.src !== "");
+    
+    // If no valid items exist, return a fallback empty state item to prevent crashes
+    if (validItems.length === 0) {
+      return [{
+        id: "empty",
+        label: "Coming Soon",
+        kind: "Empty",
+        icon: LayoutGrid,
+        src: ""
+      }] as unknown as typeof ITEMS;
+    }
+    
+    return validItems;
+  }, [sanityData, targetId]);
+
+  const [activeId, setActiveId] = useState<string>("2d-construction");
+  const [expandedDropdown, setExpandedDropdown] = useState<string | null>("walkthrough");
+  const [expandedSubDropdown, setExpandedSubDropdown] = useState<string | null>(null);
+  
+  // Set the first item as active when dynamicItems changes
+  useEffect(() => {
+    if (dynamicItems.length > 0) {
+      setActiveId(dynamicItems[0].id);
+    }
+  }, [dynamicItems]);
+
+  const active = useMemo(() => {
+    for (const item of dynamicItems) {
+      if (item.id === activeId) return item;
+      if (item.dropdownItems) {
+        const child = item.dropdownItems.find(sub => sub.id === activeId);
+        if (child) return child;
+      }
+    }
+    return dynamicItems[0] || ITEMS[0];
+  }, [dynamicItems, activeId]);
   const images = active.images ?? [];
   const [fitMode, setFitMode] = useState<"cover" | "contain">("cover");
   const [docZoom, setDocZoom] = useState<number>(100);
   const [loadedImages, setLoadedImages] = useState<Record<string, boolean>>({});
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0, left: 0, top: 0 });
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (!scrollRef.current) return;
+    setIsDragging(true);
+    setDragStart({
+      x: e.pageX - scrollRef.current.offsetLeft,
+      y: e.pageY - scrollRef.current.offsetTop,
+      left: scrollRef.current.scrollLeft,
+      top: scrollRef.current.scrollTop,
+    });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || !scrollRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    const y = e.pageY - scrollRef.current.offsetTop;
+    const walkX = (x - dragStart.x) * 1.5;
+    const walkY = (y - dragStart.y) * 1.5;
+    scrollRef.current.scrollLeft = dragStart.left - walkX;
+    scrollRef.current.scrollTop = dragStart.top - walkY;
+  };
+
+  const stopDragging = () => setIsDragging(false);
 
   const handleImageLoad = useCallback((url: string) => {
     setLoadedImages((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
@@ -1882,9 +2239,117 @@ export function IndexComponent() {
         )}
       >
         <div className="flex min-w-62 flex-1 flex-col overflow-hidden pt-[50px]">
-          <nav className="shrink-0 space-y-1.5 px-3.5 pt-2 pb-2">
-            {ITEMS.map((item) => {
+          <nav className="flex-1 overflow-y-auto space-y-1.5 px-3.5 pt-2 pb-2 custom-scrollbar">
+            {dynamicItems.map((item) => {
               const Icon = item.icon;
+              
+              if (item.kind === "Dropdown" && item.dropdownItems) {
+                const isExpanded = expandedDropdown === item.id;
+                const isChildActive = item.dropdownItems.some(child => child.id === activeId);
+                
+                return (
+                  <div key={item.id} className="flex flex-col gap-1">
+                    <button
+                      onClick={() => setExpandedDropdown(isExpanded ? null : item.id)}
+                      className={cn(
+                        "group flex w-full items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left text-sm transition-all",
+                        isChildActive && !isExpanded
+                          ? "bg-white/10 font-bold text-white shadow-md backdrop-blur-md border border-white/20"
+                          : "text-white/90 font-medium hover:bg-white/20 hover:text-white",
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0 text-amber-400 drop-shadow" />
+                      <span className="min-w-0 flex-1 truncate font-semibold drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]">{item.label}</span>
+                      {isExpanded ? (
+                        <ChevronUp className="size-4 shrink-0 text-white/70" />
+                      ) : (
+                        <ChevronDown className="size-4 shrink-0 text-white/70" />
+                      )}
+                    </button>
+                    
+                    {isExpanded && (
+                      <div className="flex flex-col gap-1 pl-8 pr-2 pb-1">
+                        {item.dropdownItems.map(subItem => {
+                          const SubIcon = subItem.icon;
+                          const isSubActive = subItem.id === activeId || (subItem.dropdownItems && subItem.dropdownItems.some(subSub => subSub.id === activeId));
+                          
+                          if (subItem.kind === "Dropdown" && subItem.dropdownItems) {
+                            const isSubExpanded = expandedSubDropdown === subItem.id;
+                            return (
+                              <div key={subItem.id} className="flex flex-col gap-1 w-full">
+                                <button
+                                  onClick={() => setExpandedSubDropdown(isSubExpanded ? null : subItem.id)}
+                                  className={cn(
+                                    "group flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-sm transition-all",
+                                    isSubActive && !isSubExpanded
+                                      ? "bg-white/20 font-bold text-white shadow-md backdrop-blur-md border border-white/30"
+                                      : "text-white/80 font-medium hover:bg-white/15 hover:text-white",
+                                  )}
+                                >
+                                  <SubIcon className="size-3.5 shrink-0 text-amber-400/80 drop-shadow" />
+                                  <span className="min-w-0 flex-1 truncate font-semibold">{subItem.label}</span>
+                                  {isSubExpanded ? (
+                                    <ChevronUp className="size-3.5 shrink-0 text-white/60" />
+                                  ) : (
+                                    <ChevronDown className="size-3.5 shrink-0 text-white/60" />
+                                  )}
+                                </button>
+                                
+                                {isSubExpanded && (
+                                  <div className="flex flex-col gap-0.5 pl-7 pr-1 pb-1">
+                                    {subItem.dropdownItems.map(subSubItem => {
+                                      const SubSubIcon = subSubItem.icon;
+                                      const isSubSubActive = subSubItem.id === activeId;
+                                      return (
+                                        <button
+                                          key={subSubItem.id}
+                                          onClick={() => {
+                                            setActiveId(subSubItem.id);
+                                            setOpen(false);
+                                          }}
+                                          className={cn(
+                                            "group flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-1.5 text-left text-xs transition-all",
+                                            isSubSubActive
+                                              ? "bg-white/30 font-bold text-white shadow-sm backdrop-blur-md border border-white/40"
+                                              : "text-white/70 font-medium hover:bg-white/10 hover:text-white",
+                                          )}
+                                        >
+                                          <SubSubIcon className="size-3 shrink-0 text-amber-400/70 drop-shadow-sm" />
+                                          <span className="min-w-0 flex-1 truncate">{subSubItem.label}</span>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <button
+                              key={subItem.id}
+                              onClick={() => {
+                                setActiveId(subItem.id);
+                                setOpen(false);
+                              }}
+                              className={cn(
+                                "group flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-sm transition-all",
+                                isSubActive
+                                  ? "bg-white/30 font-bold text-white shadow-md backdrop-blur-md border border-white/40"
+                                  : "text-white/80 font-medium hover:bg-white/15 hover:text-white",
+                              )}
+                            >
+                              <SubIcon className="size-3.5 shrink-0 text-amber-400/80 drop-shadow" />
+                              <span className="min-w-0 flex-1 truncate">{subItem.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               const isActive = item.id === activeId;
               return (
                 <button
@@ -1908,11 +2373,11 @@ export function IndexComponent() {
           </nav>
 
           {/* Centered Ernika Brand Logo & Back to Home Button in Remaining Sidebar Space */}
-          <div className="flex flex-1 flex-col items-center justify-end p-4 gap-3">
+          <div className="flex shrink-0 flex-col items-center justify-end p-4 gap-3 border-t border-white/10 mt-2">
             <div className="mx-auto flex flex-col items-center justify-center text-center">
               <img
-                src={ernikaLogoPng || "/ernika-logo.png"}
-                alt="Ernika Project Logo"
+                src={displayLogo}
+                alt="Project Logo"
                 width={360}
                 height={120}
                 className="h-16 sm:h-24 w-auto object-contain drop-shadow-[0_6px_24px_rgba(0,0,0,0.8)] p-1 rounded-[16px]"
@@ -2067,8 +2532,8 @@ export function IndexComponent() {
 
               {/* Bottom Right Title Badge (description hidden) */}
               <div className="absolute bottom-6 right-4 sm:right-6 z-20 flex items-center gap-3 rounded-full border border-white/20 bg-black/70 px-4 py-2 text-white shadow-2xl backdrop-blur-xl transition-all">
-                <h3 className="text-sm sm:text-base font-bold tracking-tight text-white drop-shadow-sm truncate">
-                  {getImageTitle(images[realSlideIndex])}
+                <h3 className="text-sm sm:text-base font-bold tracking-tight uppercase text-white drop-shadow-sm truncate">
+                  {active.imageTitlesMap?.[images[realSlideIndex]] || getImageTitle(images[realSlideIndex])}
                 </h3>
                 <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold text-white/90">
                   {realSlideIndex + 1} / {images.length}
@@ -2129,7 +2594,17 @@ export function IndexComponent() {
                   )}
                 </div>
               </div>
-              <div className="relative flex-1 w-full h-full overflow-auto touch-pan-y overscroll-contain bg-slate-950">
+              <div 
+                ref={scrollRef}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={stopDragging}
+                onMouseLeave={stopDragging}
+                className={cn(
+                  "relative flex-1 w-full h-full overflow-auto touch-pan-y overscroll-contain bg-slate-950",
+                  docZoom !== 100 ? "cursor-grab active:cursor-grabbing" : ""
+                )}
+              >
                 <div
                   style={{
                     transform: docZoom !== 100 ? `scale(${docZoom / 100})` : undefined,
@@ -2139,16 +2614,36 @@ export function IndexComponent() {
                   }}
                   className="h-full w-full transition-transform duration-200 ease-out"
                 >
-                  <iframe
-                    key={active.id}
-                    src={`${active.src}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
-                    title={active.label}
-                    className="h-full w-full border-0"
-                    allow="fullscreen"
-                  />
+                  {active.src.match(/\.(jpeg|jpg|gif|png|webp|svg|bmp)$/i) ? (
+                    <img
+                      key={active.id}
+                      src={active.src}
+                      alt={active.label}
+                      className="h-full w-full object-contain pointer-events-none select-none"
+                      draggable={false}
+                    />
+                  ) : (
+                    <div className="relative h-full w-full">
+                       {/* Invisible overlay to capture mouse events for dragging when zoomed in */}
+                       {docZoom !== 100 && (
+                         <div className="absolute inset-0 z-20 bg-transparent" />
+                       )}
+                       <iframe
+                         key={active.id}
+                         src={`${active.src}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
+                         title={active.label}
+                         className="h-full w-full border-0 relative z-10"
+                         allow="fullscreen"
+                       />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
+          ) : active.kind === "LocalVideo" ? (
+             <div className="h-full w-full bg-slate-950">
+               <LocalVideoPlayer src={active.src} />
+             </div>
           ) : active.kind === "VideoSlider" ? (
             <div className="relative h-full w-full bg-slate-950 overflow-hidden flex flex-col justify-center items-center select-none">
               {/* Skeleton loading background */}
@@ -2174,14 +2669,16 @@ export function IndexComponent() {
                     {isLocal ? (
                       <LocalVideoPlayer src={currentVid.src} />
                     ) : (
-                      <iframe
-                        key={currentVid.src + testimonialIndex}
-                        src={`https://www.youtube.com/embed/${currentVid.src}?autoplay=1&loop=1&playlist=${currentVid.src}&rel=0`}
-                        title={currentVid.title}
-                        className="h-full w-full border-0 relative z-10"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                        allowFullScreen
-                      />
+                      <div className="absolute inset-0 z-10 pointer-events-auto flex items-center justify-center">
+                        <iframe
+                          key={currentVid.src + testimonialIndex}
+                          src={`https://www.youtube.com/embed/${currentVid.src}?autoplay=1&loop=1&playlist=${currentVid.src}&rel=0`}
+                          title={currentVid.title}
+                          className="h-full w-full max-w-7xl aspect-video border-0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                          allowFullScreen
+                        />
+                      </div>
                     )}
 
                     {/* Manual Navigation Controls (No Auto-sliding) */}
@@ -2252,15 +2749,17 @@ export function IndexComponent() {
                   Loading Experience...
                 </span>
               </div>
-              <iframe
-                key={active.id}
-                src={active.src}
-                title={active.label}
-                className="h-full w-full border-0 relative z-10"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; fullscreen"
-                allowFullScreen
-                loading="lazy"
-              />
+              {active.src && (
+                <iframe
+                  key={active.id}
+                  src={active.src}
+                  title={active.label}
+                  className="h-full w-full border-0 relative z-10"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; fullscreen"
+                  allowFullScreen
+                  loading="lazy"
+                />
+              )}
             </div>
           )}
         </div>

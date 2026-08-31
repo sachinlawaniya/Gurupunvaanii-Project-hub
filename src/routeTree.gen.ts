@@ -10,43 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ErnikaRouteImport } from './routes/ernika'
+import { Route as ProjectIdRouteImport } from './routes/$projectId'
+import { Route as ComingSoonRouteImport } from './routes/coming-soon'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ErnikaRoute = ErnikaRouteImport.update({
-  id: '/ernika',
-  path: '/ernika',
+const ProjectIdRoute = ProjectIdRouteImport.update({
+  id: '/$projectId',
+  path: '/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComingSoonRoute = ComingSoonRouteImport.update({
+  id: '/coming-soon',
+  path: '/coming-soon',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/ernika': typeof ErnikaRoute
+  '/$projectId': typeof ProjectIdRoute
+  '/coming-soon': typeof ComingSoonRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/ernika': typeof ErnikaRoute
+  '/$projectId': typeof ProjectIdRoute
+  '/coming-soon': typeof ComingSoonRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/ernika': typeof ErnikaRoute
+  '/$projectId': typeof ProjectIdRoute
+  '/coming-soon': typeof ComingSoonRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ernika'
+  fullPaths: '/' | '/$projectId' | '/coming-soon'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ernika'
-  id: '__root__' | '/' | '/ernika'
+  to: '/' | '/$projectId' | '/coming-soon'
+  id: '__root__' | '/' | '/$projectId' | '/coming-soon'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ErnikaRoute: typeof ErnikaRoute
+  ProjectIdRoute: typeof ProjectIdRoute
+  ComingSoonRoute: typeof ComingSoonRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,11 +68,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ernika': {
-      id: '/ernika'
-      path: '/ernika'
-      fullPath: '/ernika'
-      preLoaderRoute: typeof ErnikaRouteImport
+    '/$projectId': {
+      id: '/$projectId'
+      path: '/$projectId'
+      fullPath: '/$projectId'
+      preLoaderRoute: typeof ProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coming-soon': {
+      id: '/coming-soon'
+      path: '/coming-soon'
+      fullPath: '/coming-soon'
+      preLoaderRoute: typeof ComingSoonRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -70,7 +87,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ErnikaRoute: ErnikaRoute,
+  ProjectIdRoute: ProjectIdRoute,
+  ComingSoonRoute: ComingSoonRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

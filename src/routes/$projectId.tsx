@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { IndexComponent } from "./index";
 
-export const Route = createFileRoute("/ernika")({
+export const Route = createFileRoute("/$projectId")({
   head: () => ({
     meta: [
       { name: "robots", content: "noindex, nofollow, noarchive" },
