@@ -1797,6 +1797,31 @@ export function IndexComponent() {
     });
   }, [targetId]);
 
+  useEffect(() => {
+    if (sanityData) {
+      if (sanityData.name) {
+        document.title = `${sanityData.name} — Project Experience Center`;
+      }
+      
+      let iconUrl = sanityData.logoUrl;
+      if (!iconUrl) {
+        if (targetId === "ernika") iconUrl = "/favicon.png";
+        else if (targetId === "exotica") iconUrl = "/exotica-logo.png";
+        else if (targetId === "ekansh") iconUrl = "/ekansh-logo.png";
+      }
+
+      if (iconUrl) {
+        let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'icon';
+          document.head.appendChild(link);
+        }
+        link.href = iconUrl;
+      }
+    }
+  }, [sanityData, targetId]);
+
   const getEmbedUrl = (url: string) => {
     if (!url) return url;
     const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
@@ -2037,8 +2062,13 @@ export function IndexComponent() {
     for (const item of dynamicItems) {
       if (item.id === activeId) return item;
       if (item.dropdownItems) {
-        const child = item.dropdownItems.find(sub => sub.id === activeId);
-        if (child) return child;
+        for (const sub of item.dropdownItems) {
+          if (sub.id === activeId) return sub;
+          if (sub.dropdownItems) {
+            const subSub = sub.dropdownItems.find((sub2: any) => sub2.id === activeId);
+            if (subSub) return subSub;
+          }
+        }
       }
     }
     return dynamicItems[0] || ITEMS[0];
