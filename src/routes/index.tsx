@@ -60,6 +60,9 @@ import ernikaLogoPng from "@/assets/ernika-logo.webp";
 import ekanshLogoPng from "@/assets/Ekansh-Logo.png";
 import exoticaLogoPng from "@/assets/exotica-logo.png";
 import kotariTestimonialMp4 from "@/assets/ernika_testimonial/Kotari Sridhar Landscape.mp4";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { AuthModal } from "@/components/AuthModal";
+import { trackEvent } from "@/lib/tracking";
 
 function BrandLogo({ className }: { className?: string }) {
   const [imgSrc, setImgSrc] = useState<string>(guruPunvaaniiLogoPng || "/gurupunvaanii-logo.png");
@@ -1756,11 +1759,26 @@ function MenuToggle({
   );
 }
 
-export function IndexComponent() {
+function IndexComponentInner() {
   const { projectId } = useParams({ strict: false }) as any;
   const targetId = projectId || "ernika";
   const [open, setOpen] = useState(true);
   const [sanityData, setSanityData] = useState<any>(null);
+  
+  const { user } = useAuth();
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [pendingTabId, setPendingTabId] = useState<string | null>(null);
+
+  const handleTabSelect = (tabId: string) => {
+    if (tabId === "inventory" && !user) {
+      setPendingTabId(tabId);
+      setIsAuthModalOpen(true);
+      return;
+    }
+    trackEvent("tab_view", { tab: tabId, projectId: targetId });
+    setActiveId(tabId);
+    setOpen(false);
+  };
 
   let displayLogo = sanityData?.logoUrl || ernikaLogoPng;
   if (displayLogo === "/ernika-logo.webp") displayLogo = ernikaLogoPng;
@@ -2334,7 +2352,7 @@ export function IndexComponent() {
                                         <button
                                           key={subSubItem.id}
                                           onClick={() => {
-                                            setActiveId(subSubItem.id);
+                                            handleTabSelect(subSubItem.id);
                                             setOpen(false);
                                           }}
                                           className={cn(
@@ -2359,7 +2377,7 @@ export function IndexComponent() {
                             <button
                               key={subItem.id}
                               onClick={() => {
-                                setActiveId(subItem.id);
+                                handleTabSelect(subItem.id);
                                 setOpen(false);
                               }}
                               className={cn(
@@ -2385,8 +2403,7 @@ export function IndexComponent() {
                 <button
                   key={item.id}
                   onClick={() => {
-                    setActiveId(item.id);
-                    setOpen(false);
+                    handleTabSelect(item.id);
                   }}
                   className={cn(
                     "group flex w-full items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left text-sm transition-all",
@@ -2794,6 +2811,25 @@ export function IndexComponent() {
           )}
         </div>
       </section>
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onSuccess={() => {
+          setIsAuthModalOpen(false);
+          if (pendingTabId) {
+            handleTabSelect(pendingTabId);
+            setPendingTabId(null);
+          }
+        }}
+      />
     </main>
+  );
+}
+
+export function IndexComponent() {
+  return (
+    <AuthProvider>
+      <IndexComponentInner />
+    </AuthProvider>
   );
 }
