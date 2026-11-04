@@ -33,18 +33,20 @@ const MASTER_PROJECTS = [
     tag: "Luxury Villa Layout",
     totalAcres: "6 Acres",
     totalUnits: "102 Plots",
-    logoUrl:'https://elegance-proximities.gurupunvaanii.com/element-logo.png'
+    experienceUrl: "/elegance",
+    logoUrl: 'https://elegance-proximities.gurupunvaanii.com/element-logo.png'
   },
   {
-    id:"eka",
-    name  :"Eka",
-    category:"Residential Plots",
-    status:"ONGOING",
-    location:"Anekal - Hosur Rd, Bengaluru",
-    tag:"Residential Plot Development",
-    totalAcres:"48 Acres",
-    totalUnits:"656 Plots",
-    logoUrl:"https://eka-proximities.gurupunvaanii.com/ernika-logo.png"
+    id: "eka",
+    name: "Eka",
+    category: "Residential Plots",
+    status: "ONGOING",
+    location: "Anekal - Hosur Rd, Bengaluru",
+    tag: "Residential Plot Development",
+    totalAcres: "48 Acres",
+    totalUnits: "656 Plots",
+    experienceUrl: "/eka",
+    logoUrl: "https://eka-proximities.gurupunvaanii.com/ernika-logo.png"
   },
   {
     id: "eureka",
@@ -55,7 +57,8 @@ const MASTER_PROJECTS = [
     tag: "Residential Plot Development",
     totalAcres: "8.5 Acres",
     totalUnits: "95 Plots",
-    logoUrl:"https://eureka-proximities.gurupunvaanii.com/ernika-logo.png"
+    experienceUrl: "/eureka",
+    logoUrl: "https://eureka-proximities.gurupunvaanii.com/ernika-logo.png"
   },
   {
     id: "shyam_residency",
@@ -66,7 +69,8 @@ const MASTER_PROJECTS = [
     tag: "Residential Plot Development",
     totalAcres: "15 Acres",
     totalUnits: "160 Plots",
-    logoUrl:"https://shyam-residency-proximity.gurupunvaanii.com/ernika-logo.png"
+    experienceUrl: "/shyam_residency",
+    logoUrl: "https://shyam-residency-proximity.gurupunvaanii.com/ernika-logo.png"
   },
   {
     id: "exotica",
@@ -77,9 +81,10 @@ const MASTER_PROJECTS = [
     tag: "Residential Plot Development",
     totalAcres: "6.2 Acres",
     totalUnits: "73 Plots",
+    experienceUrl: "/exotica",
     logoUrl: "/exotica-logo.png",
   },
-   {
+  {
     id: "ekansh",
     name: "Ekansh",
     category: "Residential Plots",
@@ -88,13 +93,26 @@ const MASTER_PROJECTS = [
     tag: "Residential Plot Development",
     totalAcres: "5 Acres",
     totalUnits: "79 Plots",
+    experienceUrl: "/ekansh",
     logoUrl: "/ekansh-logo.png",
+  },
+  {
+    id: "spn",
+    name: "SPN",
+    category: "Residential Plots",
+    status: "ONGOING",
+    location: "Spn, kolar",
+    tag: "Residential Plot Development",
+    totalAcres: "14.5 Acres",
+    totalUnits: "165 Plots",
+    experienceUrl: "/spn",
+    logoUrl: "",
   },
 ];
 
 async function migrateData() {
   console.log("Migration started...");
-  
+
   for (const project of MASTER_PROJECTS) {
     const sanityDoc = {
       _type: "project",
@@ -108,12 +126,20 @@ async function migrateData() {
       totalUnits: project.totalUnits,
       experienceUrl: project.experienceUrl || null,
       isFeatured: project.isFeatured || false,
-      logoUrl: project.logoUrl, // Note: Strings URL used here for simplicity. Later can be uploaded as real images.
+      logoUrl: project.logoUrl, // Note: Strings URL used here for simplicity. Later can be uploaded as Real Footage.
     };
 
     try {
-      const result = await client.createOrReplace(sanityDoc);
-      console.log(`✅ Migrated project: ${result.name}`);
+      // 1. Create if not exists first
+      await client.createIfNotExists(sanityDoc);
+
+      // 2. Only patch experienceUrl if missing, never overwrite existing fields/menus
+      await client
+        .patch(sanityDoc._id)
+        .setIfMissing({ experienceUrl: project.experienceUrl || `/${project.id}` })
+        .commit();
+
+      console.log(`✅ Migrated / Patched project safely: ${project.name}`);
     } catch (error) {
       console.error(`❌ Failed to migrate ${project.name}:`, error);
     }

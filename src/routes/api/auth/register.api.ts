@@ -1,9 +1,7 @@
-import { createAPIFileRoute } from "@tanstack/react-start/api";
 import { prisma } from "@/lib/db";
-import bcrypt from "bcryptjs";
+import * as bcrypt from "bcryptjs";
 
-export const APIRoute = createAPIFileRoute("/api/auth/register")({
-  POST: async ({ request }) => {
+  export const POST = async ({ request }: { request: Request }) => {
     try {
       const body = await request.json();
       const { email, password, name } = body;
@@ -27,9 +25,8 @@ export const APIRoute = createAPIFileRoute("/api/auth/register")({
       });
 
       return new Response(JSON.stringify({ user: { id: user.id, email: user.email, name: user.name } }), { status: 201 });
-    } catch (err) {
-      console.error(err);
-      return new Response(JSON.stringify({ message: "Internal server error" }), { status: 500 });
+    } catch (err: any) {
+      console.error("Register Error:", err);
+      return new Response(JSON.stringify({ message: err.message || "Internal server error" }), { status: 500 });
     }
-  },
-});
+  };

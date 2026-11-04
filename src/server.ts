@@ -44,9 +44,34 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+import { POST as registerPost } from "./routes/api/auth/register.api";
+import { POST as loginPost } from "./routes/api/auth/login.api";
+import { POST as logoutPost } from "./routes/api/auth/logout.api";
+import { POST as sendOtpPost } from "./routes/api/auth/send-otp.api";
+import { POST as verifyOtpPost } from "./routes/api/auth/verify-otp.api";
+import { GET as meGet } from "./routes/api/auth/me.api";
+
+const apiRoutes: Record<string, any> = {
+  "/api/auth/register": { POST: registerPost },
+  "/api/auth/login": { POST: loginPost },
+  "/api/auth/logout": { POST: logoutPost },
+  "/api/auth/send-otp": { POST: sendOtpPost },
+  "/api/auth/verify-otp": { POST: verifyOtpPost },
+  "/api/auth/me": { GET: meGet },
+};
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const url = new URL(request.url);
+      if (url.pathname.startsWith('/api/')) {
+         const route = apiRoutes[url.pathname];
+         if (route && route[request.method]) {
+            return await route[request.method]({ request });
+         }
+         return new Response(JSON.stringify({ message: "API Route Not Found" }), { status: 404 });
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);
@@ -59,3 +84,4 @@ export default {
     }
   },
 };
+

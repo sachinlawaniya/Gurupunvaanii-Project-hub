@@ -1,0 +1,21 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Direct API endpoints to PHP mailer and auth handlers on Hostinger
+  RewriteRule ^api/auth/send-otp/?$ api/send-otp.php [L,QSA]
+  RewriteRule ^api/send-otp/?$ api/send-otp.php [L,QSA]
+  RewriteRule ^api/auth/verify-otp/?$ api/verify-otp.php [L,QSA]
+  RewriteRule ^api/verify-otp/?$ api/verify-otp.php [L,QSA]
+  RewriteRule ^api/auth/me/?$ api/me.php [L,QSA]
+  RewriteRule ^api/me/?$ api/me.php [L,QSA]
+  RewriteRule ^api/auth/logout/?$ api/logout.php [L,QSA]
+  RewriteRule ^api/logout/?$ api/logout.php [L,QSA]
+
+  # Allow direct access to existing files and directories
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME} !-l
+  RewriteRule . /index.html [L]
+</IfModule>

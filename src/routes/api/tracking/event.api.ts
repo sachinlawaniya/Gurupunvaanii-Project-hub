@@ -1,12 +1,12 @@
 import { createAPIFileRoute } from "@tanstack/react-start/api";
 import { prisma } from "@/lib/db";
 import { verifyToken } from "@/lib/auth";
-import cookie from "cookie";
+import { parse } from "@/lib/cookies";
 
 export const APIRoute = createAPIFileRoute("/api/tracking/event")({
   POST: async ({ request }) => {
     try {
-      const cookies = cookie.parse(request.headers.get("cookie") || "");
+      const cookies = parse(request.headers.get("cookie") || "");
       const token = cookies.auth_token;
       let userId: string | undefined;
       let sessionId: string | undefined;
@@ -48,3 +48,4 @@ export const APIRoute = createAPIFileRoute("/api/tracking/event")({
     }
   },
 });
+

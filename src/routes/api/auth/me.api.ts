@@ -1,12 +1,10 @@
-import { createAPIFileRoute } from "@tanstack/react-start/api";
 import { prisma } from "@/lib/db";
 import { verifyToken } from "@/lib/auth";
-import cookie from "cookie";
+import { parse } from "@/lib/cookies";
 
-export const APIRoute = createAPIFileRoute("/api/auth/me")({
-  GET: async ({ request }) => {
+  export const GET = async ({ request }: { request: Request }) => {
     try {
-      const cookies = cookie.parse(request.headers.get("cookie") || "");
+      const cookies = parse(request.headers.get("cookie") || "");
       const token = cookies.auth_token;
 
       if (!token) {
@@ -39,5 +37,5 @@ export const APIRoute = createAPIFileRoute("/api/auth/me")({
     } catch (err) {
       return new Response(JSON.stringify({ user: null }), { status: 500 });
     }
-  },
-});
+  };
+

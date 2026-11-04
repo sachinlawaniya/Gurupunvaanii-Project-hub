@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProjectIdRouteImport } from './routes/$projectId'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ComingSoonRouteImport } from './routes/coming-soon'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const ProjectIdRoute = ProjectIdRouteImport.update({
   path: '/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ComingSoonRoute = ComingSoonRouteImport.update({
   id: '/coming-soon',
   path: '/coming-soon',
@@ -32,30 +38,34 @@ const ComingSoonRoute = ComingSoonRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$projectId': typeof ProjectIdRoute
+  '/admin': typeof AdminRoute
   '/coming-soon': typeof ComingSoonRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$projectId': typeof ProjectIdRoute
+  '/admin': typeof AdminRoute
   '/coming-soon': typeof ComingSoonRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$projectId': typeof ProjectIdRoute
+  '/admin': typeof AdminRoute
   '/coming-soon': typeof ComingSoonRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$projectId' | '/coming-soon'
+  fullPaths: '/' | '/$projectId' | '/admin' | '/coming-soon'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$projectId' | '/coming-soon'
-  id: '__root__' | '/' | '/$projectId' | '/coming-soon'
+  to: '/' | '/$projectId' | '/admin' | '/coming-soon'
+  id: '__root__' | '/' | '/$projectId' | '/admin' | '/coming-soon'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProjectIdRoute: typeof ProjectIdRoute
+  AdminRoute: typeof AdminRoute
   ComingSoonRoute: typeof ComingSoonRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/coming-soon': {
       id: '/coming-soon'
       path: '/coming-soon'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProjectIdRoute: ProjectIdRoute,
+  AdminRoute: AdminRoute,
   ComingSoonRoute: ComingSoonRoute,
 }
 export const routeTree = rootRouteImport

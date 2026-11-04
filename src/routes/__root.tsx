@@ -79,14 +79,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "googlebot", content: "noindex, nofollow" },
-      { title: "Ernika — Project Experience Center" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Guru Punvaanii — Project Experience Center" },
+      {
+        name: "description",
+        content:
+          "Explore Guru Punvaanii premium plotted developments, live inventory, master layouts, 3D walkthroughs, and brochures.",
+      },
+      { name: "author", content: "Guru Punvaanii Properties" },
+      { property: "og:site_name", content: "Guru Punvaanii Properties" },
+      { property: "og:title", content: "Guru Punvaanii — Project Experience Center" },
+      {
+        property: "og:description",
+        content:
+          "Explore Guru Punvaanii premium plotted developments, live inventory, master layouts, 3D walkthroughs, and brochures.",
+      },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRNKjf-qDKnyxxFRAShp81eaURdeCKklC4bR7-tnsMVPBho89-1fY27Tw&s=10" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Guru Punvaanii — Project Experience Center" },
+      {
+        name: "twitter:description",
+        content:
+          "Explore Guru Punvaanii premium plotted developments, live inventory, master layouts, 3D walkthroughs, and brochures.",
+      },
+      { name: "twitter:image", content: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRNKjf-qDKnyxxFRAShp81eaURdeCKklC4bR7-tnsMVPBho89-1fY27Tw&s=10" },
     ],
     links: [
       {
@@ -123,13 +139,17 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+import { AuthProvider } from "../lib/auth-context";
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <AuthProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

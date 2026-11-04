@@ -1,4 +1,6 @@
-import {defineField, defineType} from 'sanity'
+// Sanity Schema Helper Functions
+const defineType = <T extends Record<string, any>>(schema: T): T => schema;
+const defineField = <T extends Record<string, any>>(field: T): T => field;
 
 export default defineType({
   name: 'project',
@@ -9,7 +11,7 @@ export default defineType({
       name: 'name',
       title: 'Project Name',
       type: 'string',
-      validation: (Rule) => Rule.required(),
+      validation: (Rule: any) => Rule.required(),
     }),
     defineField({
       name: 'category',
@@ -17,13 +19,13 @@ export default defineType({
       type: 'string',
       options: {
         list: [
-          {title: 'Residential Plots', value: 'Residential Plots'},
-          {title: 'Villas', value: 'Villas'},
-          {title: 'Industrial Plots', value: 'Industrial Plots'},
-          {title: 'Apartments', value: 'Apartments'},
+          { title: 'Residential Plots', value: 'Residential Plots' },
+          { title: 'Villas', value: 'Villas' },
+          { title: 'Industrial Plots', value: 'Industrial Plots' },
+          { title: 'Apartments', value: 'Apartments' },
         ],
       },
-      validation: (Rule) => Rule.required(),
+      validation: (Rule: any) => Rule.required(),
     }),
     defineField({
       name: 'status',
@@ -31,18 +33,45 @@ export default defineType({
       type: 'string',
       options: {
         list: [
-          {title: 'Ongoing', value: 'ONGOING'},
-          {title: 'Upcoming', value: 'UPCOMING'},
-          {title: 'Completed', value: 'COMPLETED'},
+          { title: 'Ongoing', value: 'ONGOING' },
+          { title: 'Upcoming', value: 'UPCOMING' },
+          { title: 'Completed', value: 'COMPLETED' },
         ],
       },
-      validation: (Rule) => Rule.required(),
+      validation: (Rule: any) => Rule.required(),
     }),
     defineField({
       name: 'location',
       title: 'Location',
       type: 'string',
-      validation: (Rule) => Rule.required(),
+      validation: (Rule: any) => Rule.required(),
+    }),
+    defineField({
+      name: 'city',
+      title: 'City (Filter Parameter)',
+      type: 'string',
+      description: 'Enter city name (e.g., Bengaluru, Mysuru, Kolar, Hosur, Hyderabad, etc.) for filtering.',
+      placeholder: 'e.g., Bengaluru',
+    }),
+    defineField({
+      name: 'area',
+      title: 'Area / Locality (Filter Parameter)',
+      type: 'string',
+      description: 'Enter area or locality name (e.g., Anekal, Bidadi, Magadi Road, Sarjapur, Whitefield, etc.) for filtering.',
+      placeholder: 'e.g., Anekal',
+    }),
+    defineField({
+      name: 'propertyType',
+      title: 'Property Type (Filter Parameter)',
+      type: 'string',
+      options: {
+        list: [
+          { title: 'Residential Plot', value: 'Residential Plot' },
+          { title: 'Luxury Villa', value: 'Luxury Villa' },
+          { title: 'Industrial Plot', value: 'Industrial Plot' },
+          { title: 'Apartments', value: 'Apartments' },
+        ],
+      },
     }),
     defineField({
       name: 'tag',
@@ -84,7 +113,7 @@ export default defineType({
       name: 'constructionImages',
       title: 'Construction Updates Images',
       type: 'array',
-      of: [{type: 'string'}],
+      of: [{ type: 'string' }],
       description: 'Array of image URLs. If provided, renders as a Gallery Carousel instead of a Video.',
     }),
     defineField({
@@ -125,14 +154,14 @@ export default defineType({
       name: 'amenities',
       title: 'Amenities',
       type: 'array',
-      of: [{type: 'string'}],
+      of: [{ type: 'string' }],
       description: 'List of amenities (e.g., Swimming Pool, Gym, Park)',
     }),
     defineField({
       name: 'galleryUrls',
       title: 'Gallery Image URLs',
       type: 'array',
-      of: [{type: 'string'}],
+      of: [{ type: 'string' }],
       description: 'Array of image URLs for the project gallery.',
     }),
     defineField({
