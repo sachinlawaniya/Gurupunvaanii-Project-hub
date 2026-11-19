@@ -1,6 +1,6 @@
-import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+﻿import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
-import { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef, Fragment } from "react";
 import {
   LayoutGrid,
   MapPin,
@@ -49,7 +49,11 @@ import {
   HardHat,
   Filter,
   SlidersHorizontal,
-  Search
+  Search,
+  House,
+  Layers,
+  BookOpen,
+  LayoutDashboard
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
@@ -65,7 +69,12 @@ import guruPunvaaniiLogoJson from "@/assets/gurupunvaanii-logo.png.asset.json";
 import ernikaLogoPng from "@/assets/ernika-logo.webp";
 import ekanshLogoPng from "@/assets/Ekansh-Logo.png";
 import exoticaLogoPng from "@/assets/exotica-logo.png";
+import ekaMarkPng from "@/assets/eka-mark.png";
 import reraCertificatePdf from "@/assets/ErnikaReraCertificate.pdf";
+import entranceArchImg from "@/assets/gallery/AArch.jpeg";
+import ekaEntranceArchImg from "@/assets/gallery/eka-entrance-arch-official.webp";
+import exoticaEntranceGateImg from "@/assets/gallery/exotica-entrance-gate.jpg";
+import ekaHeroBgImg from "@/assets/eka-hero-bg.jpg";
 import kotariTestimonialMp4 from "@/assets/ernika_testimonial/Kotari Sridhar Landscape.mp4";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { AuthModal, InlinePlotAuth } from "@/components/AuthModal";
@@ -108,7 +117,7 @@ function BrandLogo({ className }: { className?: string }) {
       alt="Guru Punvaanii Logo"
       width={280}
       height={80}
-      className={cn("h-8 w-auto shrink-0 object-contain aspect-[3.5/1]", className)}
+      className={cn("h-8 w-auto shrink-0 object-contain object-left", className)}
       loading="eager"
       fetchPriority="high"
       decoding="async"
@@ -224,18 +233,19 @@ const MASTER_PROJECTS: RealEstateProject[] = [
   },
   {
     id: "elegance",
-    name: "Elegance",
+    name: "Guru Punvaanii ELEGANCE",
     category: "Villas",
     status: "ONGOING",
-    location: "Bidadi, Greater Bengaluru",
+    location: "Bheemenahalli, Bidadi, Bengaluru",
     city: "Bengaluru",
-    area: "Bidadi (Mysuru Road)",
-    propertyType: "Luxury Villa",
-    tag: "Luxury Villa Layout",
-    totalAcres: "6 Acres",
-    totalUnits: "102 Plots",
+    area: "Bidadi",
+    propertyType: "Luxury Villa Township",
+    tag: "Climate-Controlled Luxury Villas",
+    totalAcres: "6.2 Acres",
+    totalUnits: "103 Villas",
     experienceUrl: "/elegance",
-    logoUrl: 'https://elegance-proximities.gurupunvaanii.com/element-logo.png'
+    isFeatured: true,
+    logoUrl: "/AArch.jpeg"
   },
   {
     id: "eka",
@@ -2428,7 +2438,7 @@ type TestimonialVideo = {
 type Item = {
   id: string;
   label: string;
-  kind: "URL" | "Image" | "Gallery" | "Document" | "VideoSlider" | "LocalVideo" | "Empty" | "Dropdown";
+  kind: "URL" | "Image" | "Gallery" | "Document" | "VideoSlider" | "LocalVideo" | "Empty" | "Dropdown" | "Landing";
   icon: LucideIcon;
   src?: string;
   images?: string[];
@@ -2798,16 +2808,2860 @@ function UnderDevelopmentCard({ title, projectName, logoUrl }: { title?: string;
   );
 }
 
+
+
+function resolveItemIcon(id?: string, label?: string, kind?: string): LucideIcon {
+  const s = `${id || ""} ${label || ""}`.toLowerCase();
+  if (s.includes("home") || s.includes("landing")) return House;
+  if (s.includes("plot") || s.includes("inventory") || s.includes("availability")) return LayoutGrid;
+  if (s.includes("location") || s.includes("proximity") || s.includes("landmark") || s.includes("site") || s.includes("map")) return MapPin;
+  if (s.includes("gallery") || s.includes("photo") || s.includes("render")) return ImageIcon;
+  if (s.includes("tour") || s.includes("explore") || s.includes("video") || s.includes("walkthrough")) return Video;
+  if (s.includes("layout") || s.includes("master") || s.includes("combined") || s.includes("approved")) return Layers;
+  if (s.includes("pager") || s.includes("onepager") || s.includes("one-pager")) return BookOpen;
+  if (s.includes("brochure") || s.includes("pdf") || s.includes("doc")) return Download;
+  if (s.includes("testimonial") || s.includes("review")) return Quote;
+  if (s.includes("rera") || s.includes("certificate")) return ShieldCheck;
+  if (kind === "Gallery") return ImageIcon;
+  if (kind === "Document") return FileText;
+  if (kind === "VideoSlider" || kind === "LocalVideo") return Video;
+  return LayoutGrid;
+}
+
+
+
+interface EkaLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  onOpenOnePager?: () => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function EkaLandingShowcase({ onSelectTab, onOpenOnePager, sanityData, displayLogo, dynamicItems }: EkaLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+    {
+      id: "proximity",
+      label: "Location",
+      kind: "Dropdown",
+      icon: MapPin,
+      dropdownItems: [
+        { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+        { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin },
+      ],
+    },
+    { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        { id: "walkthrough-3d", label: "Virtual Tour", kind: "URL", icon: Video },
+        { id: "walkthrough-drone", label: "Drone View", kind: "URL", icon: Video },
+      ],
+    },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        { id: "layout-combined", label: "Combined Master Layout", kind: "Document", icon: Layers },
+        { id: "layout-phase-1", label: "Phase 1 Layout", kind: "Document", icon: Map },
+        { id: "layout-phase-2", label: "Phase 2 Layout", kind: "Document", icon: Map },
+        { id: "layout-phase-3", label: "Phase 3 Layout", kind: "Document", icon: Map },
+      ],
+    },
+    {
+      id: "rera",
+      label: "RERA Certificate",
+      kind: "Dropdown",
+      icon: ShieldCheck,
+      dropdownItems: [
+        { id: "rera-phase-1", label: "Phase 1 RERA Certificate", kind: "Document", icon: ShieldCheck },
+        { id: "rera-phase-2", label: "Phase 2 RERA Certificate", kind: "Document", icon: ShieldCheck },
+        { id: "rera-phase-3", label: "Phase 3 RERA Certificate", kind: "Document", icon: ShieldCheck },
+      ],
+    },
+    { id: "one-pager", label: "One Pager", kind: "Document", icon: FileText },
+    { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+    { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
+  ], []);
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 2) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 2) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  // Image #5 in Eka's gallery: The real Grand Entrance Archway
+  const entranceArchSrc =
+    (typeof ekaEntranceArchImg === "string" ? ekaEntranceArchImg : (ekaEntranceArchImg as any)?.default) ||
+    sanityData?.galleryUrls?.[0] ||
+    "/assets/gallery/eka-entrance-arch-official.webp";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Guru Punvaanii EKA, Anekal - Hosur Road, Bengaluru");
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* EKA Project Logo Card matching screenshot */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                <img
+                  src={ekaMarkPng || "/eka-mark.png"}
+                  alt="Guru Punvaanii EKA Logo"
+                  className="h-10 sm:h-12 md:h-14 w-auto object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Tagline row with BMRDA APPROVED pill badge */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 mb-2 sm:mb-3">
+              <span className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.25em] text-[#57534E] uppercase font-marcellus">
+                A GRAND PLOTTED DESTINATION
+              </span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-[#D4A373]/70 bg-[#F5EBE1] text-[#93521D] text-[9.5px] sm:text-[10px] font-extrabold tracking-wider uppercase font-roboto shadow-2xs">
+                BMRDA APPROVED
+              </span>
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[30x] xl:text-[36px] 2xl:text-[40x] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              Build Your Legacy at<br />
+              Guru Punvaanii <span className="text-[#C26715] font-black">EKA</span>
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              Discover Guru Punvaanii EKA on Anekal–Hosur Road, Bengaluru—50 acres with 657 premium villa plots across three connected phases. Find the space to create your dream home and bring your vision of a better tomorrow to life.
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  Anekal – Hosur Road, Bengaluru.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore EKA Website Button */}
+            <div className="mb-4 sm:mb-5">
+              <a
+                href="https://gurupunvaanii.com/our-projects/residential/eka-plots-for-sale-in-anekal-bangalore/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore EKA on Official Guru Punvaanii Website"
+              >
+                <span>Explore EKA</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+            </div>
+
+            {/* Phase Breakdown & Total Stats Table Card */}
+            <div className="w-full max-w-lg rounded-2xl border border-[#2E2823] shadow-md overflow-hidden bg-white">
+              <table className="w-full border-collapse text-center font-roboto">
+                <thead>
+                  <tr className="bg-[#1C1917] text-white text-[9px] sm:text-[10px] md:text-[11px] font-bold tracking-wider uppercase font-roboto">
+                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">PHASE</th>
+                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">ACRES</th>
+                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">PLOTS</th>
+                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">TOTAL ACRES</th>
+                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold">TOTAL PLOTS</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[11px] sm:text-xs md:text-sm font-roboto">
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#1C1917] font-semibold border-r border-[#EFEAE1]">Phase 01</td>
+                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">43</td>
+                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">556</td>
+                    <td rowSpan={3} className="py-2 px-2.5 sm:px-4 bg-white border-r border-[#E5DFD3] align-middle">
+                      <div
+                        className="text-xl sm:text-2xl lg:text-[28px] font-black text-[#1C1917] leading-none tracking-tight font-roboto"
+                        style={{ fontFamily: "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}
+                      >
+                        50
+                      </div>
+                    </td>
+                    <td rowSpan={3} className="py-2 px-2.5 sm:px-4 bg-[#C26715] align-middle">
+                      <div
+                        className="text-xl sm:text-2xl lg:text-[28px] font-black text-white leading-none tracking-tight font-roboto"
+                        style={{ fontFamily: "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}
+                      >
+                        657
+                      </div>
+                    </td>
+                  </tr>
+                  <tr className="border-b border-[#EFEAE1]">
+                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#1C1917] font-semibold border-r border-[#EFEAE1]">Phase 02</td>
+                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">4</td>
+                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">47</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#1C1917] font-semibold border-r border-[#EFEAE1]">Phase 03</td>
+                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">3</td>
+                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">54</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: GRAND ENTRANCE ARCHWAY IMAGE CARD */}
+          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
+            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
+              <img
+                src={entranceArchSrc}
+                alt="Guru Punvaanii EKA Grand Entrance Archway"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              />
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED ON MOBILE, INTEGRATED DOCK ON DESKTOP) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 backdrop-blur-xl shadow-[0_-4px_25px_rgba(0,0,0,0.08)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="relative flex items-center justify-between w-full">
+          {/* Left scroll button for mobile / overflow */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2.5 sm:p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+
+
+                            <div className="space-y-1 max-h-80 overflow-y-auto">
+                              {item.dropdownItems?.map((child) => {
+                                const ChildIcon = child.icon || resolveItemIcon(child.id, child.label, child.kind);
+                                const hasSub = child.dropdownItems && child.dropdownItems.length > 0;
+
+                                if (hasSub) {
+                                  return (
+                                    <div key={child.id} className="pt-1 first:pt-0">
+                                      <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#78716C] flex items-center gap-1.5 bg-[#FAF7F2] rounded-md">
+                                        <ChildIcon className="size-3 text-[#C26715]" />
+                                        <span>{child.label}</span>
+                                      </div>
+                                      <div className="pl-2 space-y-0.5 mt-0.5">
+                                        {child.dropdownItems?.map((subChild) => {
+                                          const SubIcon = subChild.icon || resolveItemIcon(subChild.id, subChild.label, subChild.kind);
+                                          return (
+                                            <button
+                                              key={subChild.id}
+                                              type="button"
+                                              onClick={() => {
+                                                setOpenDropdownId(null);
+                                                onSelectTab(subChild.id);
+                                              }}
+                                              className="w-full text-left px-2.5 py-2 sm:py-1.5 rounded-lg hover:bg-[#FAF7F2] text-[#292524] font-medium flex items-center gap-2 transition-colors cursor-pointer text-xs"
+                                            >
+                                              <SubIcon className="size-3.5 text-[#C26715]" />
+                                              <span>{subChild.label}</span>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  );
+                                }
+
+                                return (
+                                  <button
+                                    key={child.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(child.id);
+                                    }}
+                                    className="w-full text-left px-3 py-2.5 sm:py-2 rounded-xl hover:bg-[#FAF7F2] text-[#292524] font-medium flex items-center gap-2.5 transition-colors cursor-pointer"
+                                  >
+                                    <ChildIcon className="size-3.5 text-[#C26715]" />
+                                    <span>{child.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelectTab(item.id)}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+
+interface ExoticaLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function ExoticaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: ExoticaLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        {
+          id: "layout-phase-1",
+          label: "Phase 1 Layout",
+          kind: "Document",
+          icon: Map,
+          src: "https://cdn.sanity.io/files/60n3tu0m/production/40c5696e44f7cf4d4cb6b4e66cc9d2b3dacf8de7.pdf",
+        },
+        {
+          id: "layout-phase-2",
+          label: "Phase 2 Layout",
+          kind: "Document",
+          icon: Map,
+          src: "https://cdn.sanity.io/files/60n3tu0m/production/055421f0878468a961f3138da2ecf629435f642e.pdf",
+        },
+      ],
+    },
+    { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        {
+          id: "walkthrough-3d",
+          label: "3D Walkthrough",
+          kind: "URL",
+          icon: Video,
+          src: "https://www.youtube.com/embed/XG69E6ODm9U",
+        },
+      ],
+    },
+    { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+    { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+    { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+  ], []);
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 0) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 0) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const entranceGateSrc =
+    (typeof exoticaEntranceGateImg === "string" ? exoticaEntranceGateImg : (exoticaEntranceGateImg as any)?.default) ||
+    sanityData?.galleryUrls?.[0] ||
+    "/exotica-entrance-gate.jpg";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const projectLogo =
+    displayLogo ||
+    sanityData?.logoUrl ||
+    exoticaLogoPng;
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Guru Punvaanii Exotica, Off Anekal - Attibele Road, Bengaluru");
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box matching Dashboard Card */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                {projectLogo ? (
+                  <img
+                    src={projectLogo}
+                    alt={sanityData?.name || "EXOTICA"}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                ) : (
+                  <span className="font-playfair text-xl sm:text-2xl font-black text-[#C26715]">EXOTICA</span>
+                )}
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus mb-2 sm:mb-3">
+              A MEDITERRANEAN-THEMED PLOTTED RETREAT
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[30x] xl:text-[36px] 2xl:text-[40x] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Experience Tranquil Luxury at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">EXOTICA</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              Discover Guru Punvaanii EXOTICA off Anekal–Attibele Road, Bengaluru—a Mediterranean-themed sanctuary spread across 6.2 lush acres with 73 premium villa plots. Find the space to create your dream home and experience tranquil luxury.
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  Off Anekal – Attibele Road, Bengaluru.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore EXOTICA Website Button */}
+            <div className="mb-4 sm:mb-5">
+              <a
+                href="https://gurupunvaanii.com/our-projects/residential/exotica-plots-in-attibele/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore EXOTICA on Official Guru Punvaanii Website"
+              >
+                <span>Explore EXOTICA</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {sanityData?.totalAcres || "6.2 Acres"}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {sanityData?.totalUnits || "73 Plots"}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Premium Villa Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    2 Phases
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Phase 1 & 2</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    BMRDA & RERA
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: GRAND ENTRANCE ARCHWAY IMAGE CARD */}
+          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
+            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
+              <img
+                src={entranceGateSrc}
+                alt="Guru Punvaanii Exotica Grand Entrance Gate"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              />
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED ON MOBILE, INTEGRATED DOCK ON DESKTOP) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 backdrop-blur-xl shadow-[0_-4px_25px_rgba(0,0,0,0.08)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="relative flex items-center justify-between w-full">
+          {/* Left scroll button for mobile / overflow */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+                            <div className="space-y-1 max-h-80 overflow-y-auto">
+                              {item.dropdownItems?.map((child) => {
+                                const ChildIcon = child.icon || resolveItemIcon(child.id, child.label, child.kind);
+                                const hasSub = child.dropdownItems && child.dropdownItems.length > 0;
+
+                                if (hasSub) {
+                                  return (
+                                    <div key={child.id} className="pt-1 first:pt-0">
+                                      <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#78716C] flex items-center gap-1.5 bg-[#FAF7F2] rounded-md">
+                                        <ChildIcon className="size-3 text-[#C26715]" />
+                                        <span>{child.label}</span>
+                                      </div>
+                                      <div className="pl-2 space-y-0.5 mt-0.5">
+                                        {child.dropdownItems?.map((subChild) => {
+                                          const SubIcon = subChild.icon || resolveItemIcon(subChild.id, subChild.label, subChild.kind);
+                                          return (
+                                            <button
+                                              key={subChild.id}
+                                              type="button"
+                                              onClick={() => {
+                                                setOpenDropdownId(null);
+                                                onSelectTab(subChild.id);
+                                              }}
+                                              className="w-full text-left px-2.5 py-2 sm:py-1.5 rounded-lg hover:bg-[#FAF7F2] text-[#292524] font-medium flex items-center gap-2 transition-colors cursor-pointer text-xs"
+                                            >
+                                              <SubIcon className="size-3.5 text-[#C26715]" />
+                                              <span className="whitespace-nowrap">{subChild.label}</span>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  );
+                                }
+
+                                return (
+                                  <button
+                                    key={child.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(child.id);
+                                    }}
+                                    className="w-full text-left px-3 py-2.5 sm:py-2 rounded-xl hover:bg-[#FAF7F2] text-[#292524] font-medium flex items-center gap-2.5 transition-colors cursor-pointer"
+                                  >
+                                    <ChildIcon className="size-3.5 sm:size-4 text-[#C26715]" />
+                                    <span className="whitespace-nowrap">{child.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelectTab(item.id)}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+
+
+interface ErnikaLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function ErnikaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: ErnikaLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        { id: "layout-approved", label: "Approved Layout", kind: "Document", icon: Map, src: approvedLayoutPdf || "/Ernika_approved-layout.pdf" },
+        { id: "layout-3d", label: "3D Master Plan", kind: "Document", icon: Map, src: masterPlanPdf || "/Ernika-3d-master-plan.pdf" },
+      ],
+    },
+    { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        { id: "walkthrough-3d", label: "3D Walkthrough", kind: "URL", icon: Video },
+        { id: "walkthrough-construction", label: "Construction Updates", kind: "URL", icon: Tv },
+      ],
+    },
+    {
+      id: "gallery",
+      label: "Visual Gallery",
+      kind: "Dropdown",
+      icon: ImageIcon,
+      dropdownItems: [
+        { id: "gallery-real", label: "Real Footage", kind: "Gallery", icon: ImageIcon },
+        { id: "gallery-renders", label: "3D Renders", kind: "Gallery", icon: ImageIcon },
+      ],
+    },
+    { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+    { id: "rera-certificate", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+    { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
+  ], []);
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 0) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 0) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const updateDropdownPos = useCallback((id: string) => {
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      if (typeof window !== "undefined") {
+        if (left < 16) left = 16;
+        if (left + menuWidth > window.innerWidth - 16) {
+          left = window.innerWidth - menuWidth - 16;
+        }
+      }
+      const bottom = window.innerHeight - rect.top + 8;
+      setDropdownPos({ bottom, left });
+    }
+  }, []);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    setOpenDropdownId(id);
+    updateDropdownPos(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 150);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as HTMLElement;
+      if (openDropdownId && !target.closest(`[data-dropdown-container="${openDropdownId}"]`)) {
+        const isClickOnAnyButton = Object.values(dropdownBtnRefs.current).some(
+          (btn) => btn && btn.contains(target)
+        );
+        if (!isClickOnAnyButton) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const entranceGateSrc =
+    (typeof entranceArchImg === "string" ? entranceArchImg : (entranceArchImg as any)?.default) ||
+    sanityData?.galleryUrls?.[0] ||
+    "/ernika-entrance-gate.jpg";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const projectLogo =
+    displayLogo ||
+    sanityData?.logoUrl ||
+    ernikaLogoPng ||
+    "/ernika-logo.webp";
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Guru Punvaanii Ernika, Anekal, Bengaluru");
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo - Large & Bold */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box matching Dashboard Card - Large & Bold */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                {projectLogo ? (
+                  <img
+                    src={projectLogo}
+                    alt={sanityData?.name || "ERNIKA"}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                ) : (
+                  <span className="font-playfair text-xl sm:text-2xl font-black text-[#C26715]">ERNIKA</span>
+                )}
+              </div>
+            </div>
+
+            {/* Tagline & BMRDA Trust Badge */}
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-2 sm:mb-3">
+              <span className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.3em] sm:tracking-[0.35em] text-[#57534E] uppercase font-marcellus">
+                AN AMAZON-THEMED PLOTTED SANCTUARY
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#C26715]/10 border border-[#C26715]/30 text-[#C26715] font-bold text-[10px] sm:text-[11px] tracking-wide uppercase font-roboto shadow-2xs">
+                <ShieldCheck className="size-3 text-[#C26715] shrink-0" />
+                <span>BMRDA & RERA Approved</span>
+              </span>
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className=" font-playfair text-2xl sm:text-3xl lg:text-[30x] xl:text-[36px] 2xl:text-[40x] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Rainforest Living at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">ERNIKA</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              Discover Guru Punvaanii ERNIKA in Anekal, Bengaluru—a 12.5-acre Amazon-rainforest-themed sanctuary with 220 premium villa plots. Experience biophilic living surrounded by lush nature, expansive parks, and world-class amenities.
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  Anekal, Bengaluru.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore ERNIKA Website Button */}
+            <div className="mb-4 sm:mb-5">
+              <a
+                href="https://gurupunvaanii.com/our-projects/residential/ernika-premium-villa-plots-in-anekal-bangalore/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore ERNIKA on Official Guru Punvaanii Website"
+              >
+                <span>Explore ERNIKA</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {sanityData?.totalAcres || "12.5 Acres"}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {sanityData?.totalUnits || "220 Plots"}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Premium Villa Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    Amazon Theme
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Rainforest Biophilic</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    BMRDA & RERA
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: GRAND ENTRANCE ARCHWAY IMAGE CARD */}
+          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
+            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
+              <img
+                src={entranceGateSrc}
+                alt="Guru Punvaanii ERNIKA Grand Entrance Gate"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              />
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED ON MOBILE, INTEGRATED DOCK ON DESKTOP) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 backdrop-blur-xl shadow-[0_-4px_25px_rgba(0,0,0,0.08)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
+        {/* Mobile Backdrop for Open Dropdown */}
+        {openDropdownId && (
+          <div
+            className="fixed inset-0 bg-black/60 z-[9998] sm:hidden animate-in fade-in duration-200"
+            onClick={() => setOpenDropdownId(null)}
+            onTouchStart={() => setOpenDropdownId(null)}
+          />
+        )}
+
+        <div className="relative w-full flex items-center justify-center">
+          {/* Left scroll button for mobile / overflow */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 sm:size-3.5 text-[#A8A29E] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {/* Dropup Submenu */}
+                        {isOpen && dropdownPos && (
+                          <div
+                            data-dropdown-container={item.id}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : 240,
+                            }}
+                            className="fixed z-[9999] rounded-2xl bg-white/95 border border-[#E5DFD3] shadow-[0_20px_45px_-10px_rgba(0,0,0,0.18)] backdrop-blur-xl p-2 animate-in fade-in slide-in-from-bottom-2 duration-150"
+                          >
+                            <div className="px-3 py-1.5 mb-1 border-b border-[#F5EFE6]">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#C26715] font-roboto">
+                                {item.label}
+                              </p>
+                            </div>
+                            <div className="space-y-0.5">
+                              {item.dropdownItems?.map((sub) => {
+                                const SubIcon = sub.icon || resolveItemIcon(sub.id, sub.label, sub.kind);
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(sub.id);
+                                    }}
+                                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-medium text-[#44403C] hover:bg-[#FDF8EE] hover:text-[#C26715] transition-colors cursor-pointer group"
+                                  >
+                                    <SubIcon className="size-3.5 text-[#78716C] group-hover:text-[#C26715] transition-colors shrink-0" />
+                                    <span className="truncate">{sub.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelectTab(item.id)}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+
+
+interface EurekaLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function EurekaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: EurekaLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        {
+          id: "layout-approved",
+          label: "Approved Master Plan",
+          kind: "Document",
+          icon: Map,
+          src: sanityData?.layoutUrl || "",
+        },
+      ],
+    },
+    { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        {
+          id: "walkthrough-3d",
+          label: "3D Walkthrough",
+          kind: "URL",
+          icon: Video,
+          src: sanityData?.walkthroughUrl || "https://www.youtube.com/embed/p1_r7K4bVzE",
+        },
+      ],
+    },
+    { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+    { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+    { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+  ], [sanityData]);
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 0) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 0) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const heroImageSrc =
+    sanityData?.heroImageUrl ||
+    sanityData?.heroImage?.asset?.url ||
+    sanityData?.galleryUploads?.[0]?.url ||
+    sanityData?.realImageUploads?.[0]?.url ||
+    sanityData?.render3dImageUploads?.[0]?.url ||
+    sanityData?.galleryUrls?.[0] ||
+    "/eureka-preview.jpg";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const projectLogo =
+    displayLogo && displayLogo !== ernikaLogoPng && displayLogo !== "/ernika-logo.webp"
+      ? displayLogo
+      : sanityData?.logoUrl;
+
+  const projectName = sanityData?.name || "EUREKA";
+  const projectLocation = sanityData?.location || "Dharapura, Bidadi (Greater Bengaluru)";
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Guru Punvaanii Eureka, Dharapura, Bidadi, Bengaluru");
+
+  const websiteUrl =
+    sanityData?.websiteUrl ||
+    sanityData?.projectUrl ||
+    "https://gurupunvaanii.com/our-projects/residential/eureka-plots-in-bidadi-for-sale/";
+
+  const totalAcres = sanityData?.totalAcres || "17.5 Acres";
+  const totalUnits = sanityData?.totalUnits || "243 Plots";
+  const tagline = sanityData?.tagline || "A MASTER-PLANNED PLOTTED TOWNSHIP";
+  const description =
+    sanityData?.description ||
+    sanityData?.aboutText ||
+    `Discover Guru Punvaanii EUREKA in ${projectLocation}—a ${totalAcres} master-planned plotted sanctuary with ${totalUnits} premium villa plots just minutes off the Bengaluru–Mysuru Expressway. Find the space to create your dream home and experience tranquil luxury.`;
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box matching Dashboard Card */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                {projectLogo ? (
+                  <img
+                    src={projectLogo}
+                    alt={projectName}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                ) : (
+                  <span className="font-playfair text-xl sm:text-2xl font-black text-[#C26715]">EUREKA</span>
+                )}
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus mb-2 sm:mb-3">
+              {tagline}
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[32px] xl:text-[36px] 2xl:text-[40px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Discover Modern Living at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">EUREKA</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              {description}
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  {projectLocation}.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore EUREKA Website Button */}
+            <div className="mb-4 sm:mb-5">
+              <a
+                href={websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore EUREKA on Official Guru Punvaanii Website"
+              >
+                <span>Explore EUREKA</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalAcres}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalUnits}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Premium Villa Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    Mysuru Expressway
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Bidadi Growth Hub</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    BMRDA & RERA
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: GRAND ENTRANCE ARCHWAY IMAGE CARD */}
+          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
+            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
+              <img
+                src={heroImageSrc}
+                alt="Guru Punvaanii Eureka Grand Entrance"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              />
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED ON MOBILE, INTEGRATED DOCK ON DESKTOP) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 backdrop-blur-xl shadow-[0_-4px_25px_rgba(0,0,0,0.08)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="relative flex items-center justify-between w-full">
+          {/* Left scroll button for mobile / overflow */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+                            <div className="space-y-1 max-h-80 overflow-y-auto">
+                              {item.dropdownItems?.map((child) => {
+                                const ChildIcon = child.icon || resolveItemIcon(child.id, child.label, child.kind);
+                                const hasSub = child.dropdownItems && child.dropdownItems.length > 0;
+
+                                if (hasSub) {
+                                  return (
+                                    <div key={child.id} className="pt-1 first:pt-0">
+                                      <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#78716C] flex items-center gap-1.5 bg-[#FAF7F2] rounded-md">
+                                        <ChildIcon className="size-3 text-[#C26715]" />
+                                        <span>{child.label}</span>
+                                      </div>
+                                      <div className="pl-2 space-y-0.5 mt-0.5">
+                                        {child.dropdownItems?.map((subChild) => {
+                                          const SubIcon = subChild.icon || resolveItemIcon(subChild.id, subChild.label, subChild.kind);
+                                          return (
+                                            <button
+                                              key={subChild.id}
+                                              type="button"
+                                              onClick={() => {
+                                                setOpenDropdownId(null);
+                                                onSelectTab(subChild.id);
+                                              }}
+                                              className="w-full text-left px-2.5 py-2 sm:py-1.5 rounded-lg hover:bg-[#FAF7F2] text-[#292524] font-medium flex items-center gap-2 transition-colors cursor-pointer text-xs"
+                                            >
+                                              <SubIcon className="size-3.5 text-[#C26715]" />
+                                              <span className="whitespace-nowrap">{subChild.label}</span>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  );
+                                }
+
+                                return (
+                                  <button
+                                    key={child.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(child.id);
+                                    }}
+                                    className="w-full text-left px-3 py-2.5 sm:py-2 rounded-xl hover:bg-[#FAF7F2] text-[#292524] font-medium flex items-center gap-2.5 transition-colors cursor-pointer"
+                                  >
+                                    <ChildIcon className="size-3.5 sm:size-4 text-[#C26715]" />
+                                    <span className="whitespace-nowrap">{child.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelectTab(item.id)}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+
+
+interface EkaBottomNavDockProps {
+  activeId: string;
+  onSelectTab: (tabId: string) => void;
+  dynamicItems?: Item[];
+  targetId?: string;
+}
+
+function EkaBottomNavDock({ activeId, onSelectTab, dynamicItems, targetId }: EkaBottomNavDockProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const dockContainerRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const fallbackNavItems: Item[] = useMemo(() => {
+    if (targetId?.toLowerCase() === "eureka") {
+      return [
+        { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+        {
+          id: "layout",
+          label: "Layout",
+          kind: "Dropdown",
+          icon: Layers,
+          dropdownItems: [
+            { id: "layout-approved", label: "Approved Master Plan", kind: "Document", icon: Map },
+          ],
+        },
+        { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+        {
+          id: "walkthrough",
+          label: "Virtual Explore",
+          kind: "Dropdown",
+          icon: Video,
+          dropdownItems: [
+            { id: "walkthrough-3d", label: "3D Walkthrough", kind: "URL", icon: Video },
+          ],
+        },
+        { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+        { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+        { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+      ];
+    }
+    if (targetId?.toLowerCase() === "ernika") {
+      return [
+        { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+        {
+          id: "layout",
+          label: "Layout",
+          kind: "Dropdown",
+          icon: Layers,
+          dropdownItems: [
+            { id: "layout-approved", label: "Approved Layout", kind: "Document", icon: Map },
+            { id: "layout-3d", label: "3D Master Plan", kind: "Document", icon: Map },
+          ],
+        },
+        { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+        {
+          id: "walkthrough",
+          label: "Virtual Explore",
+          kind: "Dropdown",
+          icon: Video,
+          dropdownItems: [
+            { id: "walkthrough-3d", label: "3D Walkthrough", kind: "URL", icon: Video },
+            { id: "walkthrough-construction", label: "Construction Updates", kind: "URL", icon: Tv },
+          ],
+        },
+        {
+          id: "gallery",
+          label: "Visual Gallery",
+          kind: "Dropdown",
+          icon: ImageIcon,
+          dropdownItems: [
+            { id: "gallery-real", label: "Real Footage", kind: "Gallery", icon: ImageIcon },
+            { id: "gallery-renders", label: "3D Renders", kind: "Gallery", icon: ImageIcon },
+          ],
+        },
+        { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+        { id: "rera-certificate", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+        { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
+      ];
+    }
+    if (targetId?.toLowerCase() === "exotica") {
+      return [
+        { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+        {
+          id: "layout",
+          label: "Layout",
+          kind: "Dropdown",
+          icon: Layers,
+          dropdownItems: [
+            { id: "layout-phase-1", label: "Phase 1 Layout", kind: "Document", icon: Map },
+            { id: "layout-phase-2", label: "Phase 2 Layout", kind: "Document", icon: Map },
+          ],
+        },
+        { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+        {
+          id: "walkthrough",
+          label: "Virtual Explore",
+          kind: "Dropdown",
+          icon: Video,
+          dropdownItems: [
+            { id: "walkthrough-3d", label: "3D Walkthrough", kind: "URL", icon: Video },
+          ],
+        },
+        { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+        { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+        { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+      ];
+    }
+    return [
+      { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+      {
+        id: "proximity",
+        label: "Location",
+        kind: "Dropdown",
+        icon: MapPin,
+        dropdownItems: [
+          { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+          { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin },
+        ],
+      },
+      { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+      {
+        id: "walkthrough",
+        label: "Virtual Explore",
+        kind: "Dropdown",
+        icon: Video,
+        dropdownItems: [
+          { id: "walkthrough-3d", label: "Virtual Tour", kind: "URL", icon: Video },
+          { id: "walkthrough-drone", label: "Drone View", kind: "URL", icon: Video },
+        ],
+      },
+      {
+        id: "layout",
+        label: "Layout",
+        kind: "Dropdown",
+        icon: Layers,
+        dropdownItems: [
+          { id: "layout-combined", label: "Combined Master Layout", kind: "Document", icon: Layers },
+          { id: "layout-phase-1", label: "Phase 1 Layout", kind: "Document", icon: Map },
+          { id: "layout-phase-2", label: "Phase 2 Layout", kind: "Document", icon: Map },
+          { id: "layout-phase-3", label: "Phase 3 Layout", kind: "Document", icon: Map },
+        ],
+      },
+      {
+        id: "rera",
+        label: "RERA Certificate",
+        kind: "Dropdown",
+        icon: ShieldCheck,
+        dropdownItems: [
+          { id: "rera-phase-1", label: "Phase 1 RERA Certificate", kind: "Document", icon: ShieldCheck },
+          { id: "rera-phase-2", label: "Phase 2 RERA Certificate", kind: "Document", icon: ShieldCheck },
+          { id: "rera-phase-3", label: "Phase 3 RERA Certificate", kind: "Document", icon: ShieldCheck },
+        ],
+      },
+      { id: "one-pager", label: "One Pager", kind: "Document", icon: FileText },
+      { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+      { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
+    ];
+  }, [targetId]);
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 0) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 0) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const checkScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    scrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    scrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  return (
+    <div
+      ref={dockContainerRef}
+      className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 sm:bg-[#FDFBF7] backdrop-blur-xl sm:backdrop-blur-none shadow-[0_-4px_25px_rgba(0,0,0,0.12)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]"
+    >
+      <div className="relative flex items-center justify-between w-full">
+        {canScrollLeft && (
+          <button
+            type="button"
+            onClick={handleScrollLeft}
+            aria-label="Scroll left"
+            className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+        )}
+
+        <div
+          ref={scrollRef}
+          className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+        >
+          <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+            {/* 0. Dashboard */}
+            <Link
+              to="/"
+              className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+              title="Back to All Projects Dashboard"
+            >
+              <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+              <span>Dashboard</span>
+            </Link>
+
+            <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+
+            {/* Home / Overview */}
+            <button
+              type="button"
+              onClick={() => onSelectTab("landing")}
+              className={cn(
+                "flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                activeId === "landing"
+                  ? "text-[#C26715] font-bold border-t-2 border-[#C26715] -mt-[1px]"
+                  : "hover:text-[#C26715]"
+              )}
+              title="Project Overview"
+            >
+              <House className="size-3.5 sm:size-4 text-[#78716C]" />
+              <span>Home</span>
+            </button>
+
+            {/* Dynamic Items */}
+            {navItems.map((item, idx) => {
+              const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+              const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+              const isOpen = openDropdownId === item.id;
+              const isActive =
+                activeId === item.id ||
+                (item.dropdownItems && item.dropdownItems.some((child) => child.id === activeId));
+
+              return (
+                <Fragment key={item.id || idx}>
+                  <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                  {isDropdown ? (
+                    <div
+                      className="relative flex-none lg:flex-1 flex items-center justify-center"
+                      ref={(el) => {
+                        dropdownBtnRefs.current[item.id] = el;
+                      }}
+                      onMouseEnter={() => openDropdown(item.id)}
+                      onMouseLeave={closeDropdown}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isOpen) setOpenDropdownId(null);
+                          else openDropdown(item.id);
+                        }}
+                        className={cn(
+                          "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer relative",
+                          isActive ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                        )}
+                      >
+                        {isActive && (
+                          <div className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-6 bg-[#C26715] rounded-full" />
+                        )}
+                        <Icon className={cn("size-3.5 sm:size-4", isActive ? "text-[#C26715]" : "text-[#78716C]")} />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                        <ChevronDown
+                          className={cn(
+                            "size-3 text-[#78716C] transition-transform duration-200",
+                            isOpen && "rotate-180 text-[#C26715]"
+                          )}
+                        />
+                      </button>
+
+                      {isOpen && dropdownPos && (
+                        <div
+                          onMouseEnter={() => {
+                            if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                          }}
+                          onMouseLeave={closeDropdown}
+                          style={{
+                            bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                            left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                            right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                            width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                          }}
+                          className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                        >
+                          <div className="space-y-1 max-h-80 overflow-y-auto">
+                            {item.dropdownItems?.map((child) => {
+                              const ChildIcon = child.icon || resolveItemIcon(child.id, child.label, child.kind);
+                              const isChildActive = activeId === child.id;
+
+                              return (
+                                <button
+                                  key={child.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenDropdownId(null);
+                                    onSelectTab(child.id);
+                                  }}
+                                  className={cn(
+                                    "w-full text-left px-3 py-2.5 sm:py-2 rounded-xl text-[#292524] font-medium flex items-center gap-2.5 transition-colors cursor-pointer",
+                                    isChildActive ? "bg-[#FAF7F2] text-[#C26715] font-bold" : "hover:bg-[#FAF7F2]"
+                                  )}
+                                >
+                                  <ChildIcon className="size-3.5 sm:size-4 text-[#C26715]" />
+                                  <span className="whitespace-nowrap">{child.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSelectTab(item.id)}
+                      className={cn(
+                        "flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer relative",
+                        isActive ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                      )}
+                    >
+                      {isActive && (
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-6 bg-[#C26715] rounded-full" />
+                      )}
+                      <Icon className={cn("size-3.5 sm:size-4", isActive ? "text-[#C26715]" : "text-[#78716C]")} />
+                      <span className="whitespace-nowrap">{item.label}</span>
+                    </button>
+                  )}
+                </Fragment>
+              );
+            })}
+          </nav>
+        </div>
+
+        {canScrollRight && (
+          <button
+            type="button"
+            onClick={handleScrollRight}
+            aria-label="Scroll right"
+            className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+
+interface EkaMobileNavDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  activeId: string;
+  onSelectTab: (id: string) => void;
+  dynamicItems?: Item[];
+  sanityData?: any;
+  projectLogo?: string;
+  user?: any;
+  onLogout?: () => void;
+  targetId?: string;
+}
+
+function EkaMobileNavDrawer({
+  isOpen,
+  onClose,
+  activeId,
+  onSelectTab,
+  dynamicItems,
+  sanityData,
+  projectLogo,
+  user,
+  onLogout,
+  targetId,
+}: EkaMobileNavDrawerProps) {
+  const [expandedDropdowns, setExpandedDropdowns] = useState<Record<string, boolean>>({
+    layout: true,
+    rera: false,
+  });
+
+  const toggleDropdown = (id: string) => {
+    setExpandedDropdowns((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const isExotica = targetId?.toLowerCase() === "exotica";
+  const isErnika = targetId?.toLowerCase() === "ernika";
+  const isEureka = targetId?.toLowerCase() === "eureka";
+  const projectName = sanityData?.name || (isExotica ? "Guru Punvaanii Exotica" : isErnika ? "Guru Punvaanii Ernika" : isEureka ? "Guru Punvaanii Eureka" : "Guru Punvaanii EKA");
+  const shortName = isExotica ? "EXOTICA" : isErnika ? "ERNIKA" : isEureka ? "EUREKA" : "EKA";
+
+  const fallbackNavItems: Item[] = useMemo(
+    () => {
+      if (isEureka) {
+        return [
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-approved", label: "Approved Master Plan", kind: "Document", icon: Map },
+            ],
+          },
+          { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-3d", label: "3D Walkthrough", kind: "URL", icon: Video },
+            ],
+          },
+          { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+          { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+        ];
+      }
+      if (isErnika) {
+        return [
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-approved", label: "Approved Layout", kind: "Document", icon: Map },
+              { id: "layout-3d", label: "3D Master Plan", kind: "Document", icon: Map },
+            ],
+          },
+          { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-3d", label: "3D Walkthrough", kind: "URL", icon: Video },
+              { id: "walkthrough-construction", label: "Construction Updates", kind: "URL", icon: Tv },
+            ],
+          },
+          {
+            id: "gallery",
+            label: "Visual Gallery",
+            kind: "Dropdown",
+            icon: ImageIcon,
+            dropdownItems: [
+              { id: "gallery-real", label: "Real Footage", kind: "Gallery", icon: ImageIcon },
+              { id: "gallery-renders", label: "3D Renders", kind: "Gallery", icon: ImageIcon },
+            ],
+          },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+          { id: "rera-certificate", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+          { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
+        ];
+      }
+      if (isExotica) {
+        return [
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-phase-1", label: "Phase 1 Layout", kind: "Document", icon: Map },
+              { id: "layout-phase-2", label: "Phase 2 Layout", kind: "Document", icon: Map },
+            ],
+          },
+          { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-3d", label: "3D Walkthrough", kind: "URL", icon: Video },
+            ],
+          },
+          { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+          { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+        ];
+      }
+      return [
+        { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+        {
+          id: "proximity",
+          label: "Location",
+          kind: "Dropdown",
+          icon: MapPin,
+          dropdownItems: [
+            { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+            { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin },
+          ],
+        },
+        { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+        {
+          id: "walkthrough",
+          label: "Virtual Explore",
+          kind: "Dropdown",
+          icon: Video,
+          dropdownItems: [
+            { id: "walkthrough-3d", label: "Virtual Tour", kind: "URL", icon: Video },
+            { id: "walkthrough-drone", label: "Drone View", kind: "URL", icon: Video },
+          ],
+        },
+        {
+          id: "layout",
+          label: "Layout",
+          kind: "Dropdown",
+          icon: Layers,
+          dropdownItems: [
+            { id: "layout-combined", label: "Combined Master Layout", kind: "Document", icon: Layers },
+            { id: "layout-phase-1", label: "Phase 1 Layout", kind: "Document", icon: Map },
+            { id: "layout-phase-2", label: "Phase 2 Layout", kind: "Document", icon: Map },
+            { id: "layout-phase-3", label: "Phase 3 Layout", kind: "Document", icon: Map },
+          ],
+        },
+        {
+          id: "rera",
+          label: "RERA Certificate",
+          kind: "Dropdown",
+          icon: ShieldCheck,
+          dropdownItems: [
+            { id: "rera-phase-1", label: "Phase 1 RERA Certificate", kind: "Document", icon: ShieldCheck },
+            { id: "rera-phase-2", label: "Phase 2 RERA Certificate", kind: "Document", icon: ShieldCheck },
+            { id: "rera-phase-3", label: "Phase 3 RERA Certificate", kind: "Document", icon: ShieldCheck },
+          ],
+        },
+        { id: "one-pager", label: "One Pager", kind: "Document", icon: FileText },
+        { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+        { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
+      ];
+    },
+    [isExotica, isErnika, isEureka]
+  );
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 0) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 0) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent(
+      isExotica
+        ? "Guru Punvaanii Exotica, Anekal, Bengaluru"
+        : isErnika
+          ? "Guru Punvaanii Ernika, Anekal, Bengaluru"
+          : isEureka
+            ? "Guru Punvaanii Eureka, Bidadi, Bengaluru"
+            : "Guru Punvaanii EKA, Anekal - Hosur Road, Bengaluru"
+    );
+
+  const logoImg =
+    projectLogo ||
+    sanityData?.logoUrl ||
+    (isErnika
+      ? (ernikaLogoPng || "/ernika-logo.webp")
+      : isExotica
+        ? exoticaLogoPng
+        : isEureka
+          ? null
+          : "https://eka-proximities.gurupunvaanii.com/ernika-logo.png");
+
+  return (
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs z-[9998] lg:hidden animate-in fade-in duration-200"
+          onClick={onClose}
+        />
+      )}
+
+      <div
+        className={cn(
+          "fixed top-0 right-0 bottom-0 w-80 max-w-[85vw] bg-slate-950 border-l border-white/10 z-[9999] flex flex-col justify-between shadow-2xl transition-transform duration-300 ease-out lg:hidden",
+          isOpen ? "translate-x-0" : "translate-x-full"
+        )}
+      >
+        <div className="flex flex-col h-full overflow-hidden">
+          {/* Drawer Header */}
+          <div className="p-4 border-b border-white/10 flex items-center justify-between bg-slate-900/60">
+            <div className="flex items-center gap-3 min-w-0">
+              {logoImg ? (
+                <div className="size-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm">
+                  <img
+                    src={logoImg}
+                    alt={projectName}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="size-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+                  <Sparkles className="size-5 text-amber-400" />
+                </div>
+              )}
+              <div className="truncate">
+                <span className="font-playfair font-bold text-sm text-white block truncate leading-tight">
+                  {projectName}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="size-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+              title="Close menu"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+
+          {/* Nav Items List */}
+          <div className="flex-1 overflow-y-auto p-3 space-y-1 scrollbar-none">
+            {/* Landing Link */}
+            <button
+              type="button"
+              onClick={() => {
+                onSelectTab("landing");
+                onClose();
+              }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                activeId === "landing"
+                  ? "bg-amber-500/20 text-amber-300 border border-amber-400/30"
+                  : "text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <Sparkles className="size-4 text-amber-400 shrink-0" />
+              <span>Project Showcase</span>
+            </button>
+
+            {/* Dashboard Link */}
+            <Link
+              to="/"
+              onClick={onClose}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/10 transition-all cursor-pointer"
+            >
+              <LayoutDashboard className="size-4 text-slate-400 shrink-0" />
+              <span>All Projects Dashboard</span>
+            </Link>
+
+            <div className="h-px w-full bg-white/10 my-2" />
+
+            {/* Dynamic Items */}
+            {navItems.map((item) => {
+              const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+              const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+              const isExpanded = expandedDropdowns[item.id] ?? false;
+              const isActive =
+                activeId === item.id ||
+                (item.dropdownItems && item.dropdownItems.some((child) => child.id === activeId));
+
+              if (isDropdown) {
+                return (
+                  <div key={item.id} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown(item.id)}
+                      className={cn(
+                        "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                        isActive
+                          ? "bg-amber-500/15 text-amber-300 border border-amber-400/20"
+                          : "text-slate-300 hover:bg-white/10"
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Icon className={cn("size-4", isActive ? "text-amber-400" : "text-slate-400")} />
+                        <span>{item.label}</span>
+                      </div>
+                      <ChevronDown
+                        className={cn(
+                          "size-3.5 text-slate-400 transition-transform duration-200",
+                          isExpanded && "rotate-180"
+                        )}
+                      />
+                    </button>
+
+                    {isExpanded && (
+                      <div className="pl-6 pr-1 space-y-1 py-1">
+                        {item.dropdownItems?.map((child) => {
+                          const ChildIcon = child.icon || resolveItemIcon(child.id, child.label, child.kind);
+                          const isChildActive = activeId === child.id;
+                          return (
+                            <button
+                              key={child.id}
+                              type="button"
+                              onClick={() => {
+                                onSelectTab(child.id);
+                                onClose();
+                              }}
+                              className={cn(
+                                "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer",
+                                isChildActive
+                                  ? "bg-amber-500/25 text-amber-300 font-bold border border-amber-400/30"
+                                  : "text-slate-300 hover:bg-white/10"
+                              )}
+                            >
+                              <ChildIcon className="size-3.5 text-amber-400 shrink-0" />
+                              <span className="truncate">{child.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectTab(item.id);
+                    onClose();
+                  }}
+                  className={cn(
+                    "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                    isActive
+                      ? "bg-amber-500/20 text-amber-300 border border-amber-400/30"
+                      : "text-slate-300 hover:bg-white/10"
+                  )}
+                >
+                  <Icon className={cn("size-4", isActive ? "text-amber-400" : "text-slate-400")} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Drawer Footer */}
+          <div className="p-3 border-t border-white/10 bg-slate-900/60 space-y-2">
+            <a
+              href={mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[11px] text-slate-300 hover:text-white hover:bg-white/10 transition-colors font-medium cursor-pointer"
+            >
+              <MapPin className="size-3.5 text-amber-400 shrink-0" />
+              <span className="truncate">
+                {isExotica
+                  ? "Off Anekal – Attibele Road, Bengaluru"
+                  : isErnika
+                    ? "Anekal, Bengaluru"
+                    : isEureka
+                      ? "Bidadi, Bengaluru"
+                      : "Anekal – Hosur Road, Bengaluru"}
+              </span>
+            </a>
+
+            {user && (
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 text-xs text-white">
+                <span className="truncate font-semibold">{user.name || "Logged In"}</span>
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    className="text-amber-400 hover:text-amber-300 text-[11px] font-bold cursor-pointer"
+                  >
+                    Logout
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+
+
 function IndexComponentInner() {
   const { projectId } = useParams({ strict: false }) as any;
   const targetId = projectId || "ernika";
-  const [open, setOpen] = useState(true);
+  const isShowcaseProject =
+    targetId.toLowerCase() === "eka" ||
+    targetId.toLowerCase() === "exotica" ||
+    targetId.toLowerCase() === "ernika" ||
+    targetId.toLowerCase() === "eureka";
+  const [open, setOpen] = useState(isShowcaseProject ? false : true);
   const [sanityData, setSanityData] = useState<any>(null);
 
   const { user, logout, isSessionExpired } = useAuth();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isPlotComingSoonOpen, setIsPlotComingSoonOpen] = useState(false);
   const [pendingTabId, setPendingTabId] = useState<string | null>(null);
+  const [isEkaMobileDrawerOpen, setIsEkaMobileDrawerOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const showToast = (text: string, isError = false) => {
@@ -2953,6 +5807,17 @@ function IndexComponentInner() {
   if (displayLogo === "/ernika-logo.webp") displayLogo = ernikaLogoPng;
   if (displayLogo === "/exotica-logo.png") displayLogo = exoticaLogoPng;
   if (displayLogo === "/ekansh-logo.png") displayLogo = ekanshLogoPng;
+  if (targetId.toLowerCase() === "eka" && !sanityData?.logoUrl) {
+    const ekaDef = MASTER_PROJECTS.find((p) => p.id === "eka");
+    if (ekaDef?.logoUrl) displayLogo = ekaDef.logoUrl;
+  }
+  if (targetId.toLowerCase() === "exotica" && !sanityData?.logoUrl) {
+    displayLogo = exoticaLogoPng;
+  }
+  if (targetId.toLowerCase() === "eureka" && !sanityData?.logoUrl) {
+    const eurekaDef = MASTER_PROJECTS.find((p) => p.id === "eureka");
+    if (eurekaDef?.logoUrl) displayLogo = eurekaDef.logoUrl;
+  }
 
   useEffect(() => {
     import('@/lib/sanity').then(({ sanityClient, urlFor }) => {
@@ -3126,6 +5991,114 @@ function IndexComponentInner() {
       });
       return map;
     };
+
+    const enhanceEkaItems = (baseItems: Item[]): Item[] => {
+      if (targetId.toLowerCase() !== "eka") return baseItems;
+      let items = [...baseItems];
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "https://eka-inventory.gurupunvaanii.com/",
+        });
+      } else {
+        items = items.map(it => {
+          if (isPlotOrInventory(it.id, it.label)) {
+            return {
+              ...it,
+              src: sanityData?.inventoryUrl || it.src || "https://eka-inventory.gurupunvaanii.com/",
+            };
+          }
+          return it;
+        });
+      }
+      return items;
+    };
+
+    const enhanceExoticaItems = (baseItems: Item[]): Item[] => {
+      if (targetId.toLowerCase() !== "exotica") return baseItems;
+      let items = [...baseItems];
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "https://exotica-inventory.gurupunvaanii.com/",
+        });
+      }
+      return items;
+    };
+
+    const enhanceErnikaItems = (baseItems: Item[]): Item[] => {
+      if (targetId.toLowerCase() !== "ernika") return baseItems;
+      let items = [...baseItems];
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "https://ernika-inventory.gurupunvaanii.com/",
+        });
+      }
+      return items;
+    };
+
+    const enhanceEurekaItems = (baseItems: Item[]): Item[] => {
+      if (targetId.toLowerCase() !== "eureka") return baseItems;
+      let items = [...baseItems];
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "",
+        });
+      }
+      return items;
+    };
+
+
 
     if (sanityData?.sidebarNavigation && sanityData.sidebarNavigation.length > 0) {
       const mappedNav = sanityData.sidebarNavigation.map((navItem: any) => {
@@ -3457,11 +6430,18 @@ function IndexComponentInner() {
           }
           unbundledNav.push(it);
         }
-        return unbundledNav;
+        let nav = enhanceEkaItems(unbundledNav);
+        nav = enhanceExoticaItems(nav);
+        nav = enhanceErnikaItems(nav);
+        nav = enhanceEurekaItems(nav);
+        return nav;
       }
     }
 
     // Default fallback when Sanity sidebarNavigation is not set
+
+
+
     const updatedItems = ITEMS.map(item => {
       if (isPlotOrInventory(item.id, item.label)) {
         return { ...item, src: sanityData?.inventoryUrl || (targetId === "ernika" ? item.src : "") };
@@ -3607,6 +6587,10 @@ function IndexComponentInner() {
     });
 
     if (validItems.length === 0) {
+      if (targetId.toLowerCase() === "eka") return enhanceEkaItems([]);
+      if (targetId.toLowerCase() === "exotica") return enhanceExoticaItems([]);
+      if (targetId.toLowerCase() === "ernika") return enhanceErnikaItems([]);
+      if (targetId.toLowerCase() === "eureka") return enhanceEurekaItems([]);
       return [{
         id: "empty",
         label: "Coming Soon",
@@ -3616,10 +6600,27 @@ function IndexComponentInner() {
       }] as unknown as typeof ITEMS;
     }
 
-    return validItems;
+    let enhanced = enhanceEkaItems(validItems);
+    enhanced = enhanceExoticaItems(enhanced);
+    enhanced = enhanceErnikaItems(enhanced);
+    enhanced = enhanceEurekaItems(enhanced);
+    return enhanced;
   }, [sanityData, targetId]);
 
-  const [activeId, setActiveId] = useState<string>("inventory");
+  const [activeId, setActiveId] = useState<string>(() => (isShowcaseProject ? "landing" : "inventory"));
+  const initialLandingSet = useRef<boolean>(false);
+  const prevTargetId = useRef<string>(targetId);
+
+  useEffect(() => {
+    if (prevTargetId.current !== targetId) {
+      prevTargetId.current = targetId;
+      initialLandingSet.current = false;
+      if (isShowcaseProject) {
+        setActiveId("landing");
+        setOpen(false);
+      }
+    }
+  }, [targetId, isShowcaseProject]);
   const [expandedDropdown, setExpandedDropdown] = useState<string | null>(null);
   const [expandedSubDropdown, setExpandedSubDropdown] = useState<string | null>(null);
 
@@ -3651,13 +6652,21 @@ function IndexComponentInner() {
     return "inventory";
   }, []);
 
-  // Set Plot Availability as default active item whenever dynamicItems or targetId changes
+  // Set Plot Availability or Landing as default active item whenever dynamicItems or targetId changes
   useEffect(() => {
     if (dynamicItems.length > 0) {
-      const defaultPlotId = getPlotAvailabilityOrFirstId(dynamicItems);
-      setActiveId(defaultPlotId);
+      if (isShowcaseProject) {
+        if (!initialLandingSet.current) {
+          setActiveId("landing");
+          setOpen(false);
+          initialLandingSet.current = true;
+        }
+      } else {
+        const defaultPlotId = getPlotAvailabilityOrFirstId(dynamicItems);
+        setActiveId(defaultPlotId);
+      }
     }
-  }, [targetId, dynamicItems, getPlotAvailabilityOrFirstId]);
+  }, [targetId, dynamicItems, getPlotAvailabilityOrFirstId, isShowcaseProject]);
 
   // Keep parent dropdown expanded if active item is inside it
   useEffect(() => {
@@ -3672,6 +6681,15 @@ function IndexComponentInner() {
   }, [activeId, dynamicItems]);
 
   const active = useMemo(() => {
+    if (activeId === "landing") {
+      return {
+        id: "landing",
+        label: "Home",
+        kind: "Landing" as const,
+        icon: Home,
+        src: "",
+      };
+    }
     for (const item of dynamicItems) {
       if (item.id === activeId) return item;
       if (item.dropdownItems) {
@@ -3684,7 +6702,13 @@ function IndexComponentInner() {
         }
       }
     }
-    return dynamicItems[0] || ITEMS[0];
+    return dynamicItems[0] || ITEMS[0] || {
+      id: "landing",
+      label: "Home",
+      kind: "Landing" as const,
+      icon: Home,
+      src: "",
+    };
   }, [dynamicItems, activeId]);
   const images = active.images ?? [];
   const [fitMode, setFitMode] = useState<"cover" | "contain">("contain");
@@ -3851,8 +6875,15 @@ function IndexComponentInner() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [active.kind, images.length, prevSlide, nextSlide]);
 
+  const isLanding = activeId === "landing" || active?.kind === "Landing";
+
   return (
-    <main className="relative flex h-screen w-screen overflow-hidden  text-foreground">
+    <main
+      className={cn(
+        "relative flex w-screen text-foreground",
+        "h-screen h-[100dvh] overflow-hidden"
+      )}
+    >
       {/* Toast Notification Container */}
       {toastMessage && (
         <div
@@ -3869,203 +6900,205 @@ function IndexComponentInner() {
       )}
 
       {/* Sidebar (overlay — never affects layout) */}
-      <aside
-        style={{ backgroundColor: "rgba(0, 0, 0, 0.7)" }}
-        className={cn(
-          "fixed inset-y-0 left-0 z-40 flex h-full w-62 flex-col border-r border-white/20 text-white shadow-2xl transition-transform duration-300 ease-out",
-          open ? "translate-x-0" : "-translate-x-full",
-        )}
-      >
-        <div className="flex min-w-62 flex-1 flex-col overflow-hidden pt-[50px]">
-          {/* Logged in User Badge & Logout Button (Positioned above menu items) */}
-          {user && (
-            <div className="px-3.5 pt-2 pb-1.5 shrink-0">
-              <div className="w-full bg-white/15 border border-white/25 backdrop-blur-md rounded-xl p-2.5 text-white text-xs flex items-center justify-between gap-2 shadow-sm">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="size-6 rounded-full bg-amber-500/30 border border-amber-400/50 flex items-center justify-center shrink-0">
-                    <User className="size-3.5 text-amber-300" />
-                  </div>
-                  <div className="truncate">
-                    <span className="font-bold block truncate text-[11px]">{user.name || "User"}</span>
-                    <span className="text-[9.5px] text-white/70 block truncate">{user.email || user.mobile}</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await handleExperienceLogout();
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-red-600/90 hover:bg-red-600 text-white text-[10.5px] font-bold tracking-wider uppercase transition-colors shrink-0 flex items-center gap-1 cursor-pointer shadow-xs"
-                  title="Logout"
-                >
-                  <LogOut className="size-2.5" />
-                  <span>Logout</span>
-                </button>
-              </div>
-            </div>
+      {!isShowcaseProject && (
+        <aside
+          style={{ backgroundColor: "rgba(0, 0, 0, 0.7)" }}
+          className={cn(
+            "fixed inset-y-0 left-0 z-40 flex h-full w-62 flex-col border-r border-white/20 text-white shadow-2xl transition-transform duration-300 ease-out",
+            open ? "translate-x-0" : "-translate-x-full",
           )}
-
-          <nav className="flex-1 overflow-y-auto space-y-1.5 px-3.5 pt-2 pb-2 custom-scrollbar">
-            {dynamicItems.map((item) => {
-              const Icon = item.icon;
-
-              if (item.kind === "Dropdown" && item.dropdownItems) {
-                const isExpanded = expandedDropdown === item.id;
-                const isChildActive = item.dropdownItems.some(child => child.id === activeId);
-
-                return (
-                  <div key={item.id} className="flex flex-col gap-1">
-                    <button
-                      onClick={() => setExpandedDropdown(isExpanded ? null : item.id)}
-                      className={cn(
-                        "group flex w-full items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left text-sm transition-all",
-                        isChildActive && !isExpanded
-                          ? "bg-white/10 font-bold text-white shadow-md backdrop-blur-md border border-white/20"
-                          : "text-white/90 font-medium hover:bg-white/20 hover:text-white",
-                      )}
-                    >
-                      <Icon className="size-4 shrink-0 text-amber-400 drop-shadow" />
-                      <span className="min-w-0 flex-1 truncate font-semibold drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]">{item.label}</span>
-                      {isExpanded ? (
-                        <ChevronUp className="size-4 shrink-0 text-white/70" />
-                      ) : (
-                        <ChevronDown className="size-4 shrink-0 text-white/70" />
-                      )}
-                    </button>
-
-                    {isExpanded && (
-                      <div className="flex flex-col gap-1 pl-8 pr-2 pb-1">
-                        {item.dropdownItems.map(subItem => {
-                          const SubIcon = subItem.icon;
-                          const isSubActive = subItem.id === activeId || (subItem.dropdownItems && subItem.dropdownItems.some(subSub => subSub.id === activeId));
-
-                          if (subItem.kind === "Dropdown" && subItem.dropdownItems) {
-                            const isSubExpanded = expandedSubDropdown === subItem.id;
-                            return (
-                              <div key={subItem.id} className="flex flex-col gap-1 w-full">
-                                <button
-                                  onClick={() => setExpandedSubDropdown(isSubExpanded ? null : subItem.id)}
-                                  className={cn(
-                                    "group flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-sm transition-all",
-                                    isSubActive && !isSubExpanded
-                                      ? "bg-white/20 font-bold text-white shadow-md backdrop-blur-md border border-white/30"
-                                      : "text-white/80 font-medium hover:bg-white/15 hover:text-white",
-                                  )}
-                                >
-                                  <SubIcon className="size-3.5 shrink-0 text-amber-400/80 drop-shadow" />
-                                  <span className="min-w-0 flex-1 truncate font-semibold">{subItem.label}</span>
-                                  {isSubExpanded ? (
-                                    <ChevronUp className="size-3.5 shrink-0 text-white/60" />
-                                  ) : (
-                                    <ChevronDown className="size-3.5 shrink-0 text-white/60" />
-                                  )}
-                                </button>
-
-                                {isSubExpanded && (
-                                  <div className="flex flex-col gap-0.5 pl-7 pr-1 pb-1">
-                                    {subItem.dropdownItems.map(subSubItem => {
-                                      const SubSubIcon = subSubItem.icon;
-                                      const isSubSubActive = subSubItem.id === activeId;
-                                      return (
-                                        <button
-                                          key={subSubItem.id}
-                                          onClick={() => {
-                                            handleTabSelect(subSubItem.id);
-                                            setOpen(false);
-                                          }}
-                                          className={cn(
-                                            "group flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-1.5 text-left text-xs transition-all",
-                                            isSubSubActive
-                                              ? "bg-white/30 font-bold text-white shadow-sm backdrop-blur-md border border-white/40"
-                                              : "text-white/70 font-medium hover:bg-white/10 hover:text-white",
-                                          )}
-                                        >
-                                          <SubSubIcon className="size-3 shrink-0 text-amber-400/70 drop-shadow-sm" />
-                                          <span className="min-w-0 flex-1 truncate">{subSubItem.label}</span>
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          }
-
-                          return (
-                            <button
-                              key={subItem.id}
-                              onClick={() => {
-                                handleTabSelect(subItem.id);
-                                setOpen(false);
-                              }}
-                              className={cn(
-                                "group flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-sm transition-all",
-                                isSubActive
-                                  ? "bg-white/30 font-bold text-white shadow-md backdrop-blur-md border border-white/40"
-                                  : "text-white/80 font-medium hover:bg-white/15 hover:text-white",
-                              )}
-                            >
-                              <SubIcon className="size-3.5 shrink-0 text-amber-400/80 drop-shadow" />
-                              <span className="min-w-0 flex-1 truncate">{subItem.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+        >
+          <div className="flex min-w-62 flex-1 flex-col overflow-hidden pt-[50px]">
+            {/* Logged in User Badge & Logout Button (Positioned above menu items) */}
+            {user && (
+              <div className="px-3.5 pt-2 pb-1.5 shrink-0">
+                <div className="w-full bg-white/15 border border-white/25 backdrop-blur-md rounded-xl p-2.5 text-white text-xs flex items-center justify-between gap-2 shadow-sm">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="size-6 rounded-full bg-amber-500/30 border border-amber-400/50 flex items-center justify-center shrink-0">
+                      <User className="size-3.5 text-amber-300" />
+                    </div>
+                    <div className="truncate">
+                      <span className="font-bold block truncate text-[11px]">{user.name || "User"}</span>
+                      <span className="text-[9.5px] text-white/70 block truncate">{user.email || user.mobile}</span>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleExperienceLogout();
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-red-600/90 hover:bg-red-600 text-white text-[10.5px] font-bold tracking-wider uppercase transition-colors shrink-0 flex items-center gap-1 cursor-pointer shadow-xs"
+                    title="Logout"
+                  >
+                    <LogOut className="size-2.5" />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <nav className="flex-1 overflow-y-auto space-y-1.5 px-3.5 pt-2 pb-2 custom-scrollbar">
+              {dynamicItems.map((item) => {
+                const Icon = item.icon;
+
+                if (item.kind === "Dropdown" && item.dropdownItems) {
+                  const isExpanded = expandedDropdown === item.id;
+                  const isChildActive = item.dropdownItems.some(child => child.id === activeId);
+
+                  return (
+                    <div key={item.id} className="flex flex-col gap-1">
+                      <button
+                        onClick={() => setExpandedDropdown(isExpanded ? null : item.id)}
+                        className={cn(
+                          "group flex w-full items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left text-sm transition-all",
+                          isChildActive && !isExpanded
+                            ? "bg-white/10 font-bold text-white shadow-md backdrop-blur-md border border-white/20"
+                            : "text-white/90 font-medium hover:bg-white/20 hover:text-white",
+                        )}
+                      >
+                        <Icon className="size-4 shrink-0 text-amber-400 drop-shadow" />
+                        <span className="min-w-0 flex-1 truncate font-semibold drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]">{item.label}</span>
+                        {isExpanded ? (
+                          <ChevronUp className="size-4 shrink-0 text-white/70" />
+                        ) : (
+                          <ChevronDown className="size-4 shrink-0 text-white/70" />
+                        )}
+                      </button>
+
+                      {isExpanded && (
+                        <div className="flex flex-col gap-1 pl-8 pr-2 pb-1">
+                          {item.dropdownItems.map(subItem => {
+                            const SubIcon = subItem.icon;
+                            const isSubActive = subItem.id === activeId || (subItem.dropdownItems && subItem.dropdownItems.some(subSub => subSub.id === activeId));
+
+                            if (subItem.kind === "Dropdown" && subItem.dropdownItems) {
+                              const isSubExpanded = expandedSubDropdown === subItem.id;
+                              return (
+                                <div key={subItem.id} className="flex flex-col gap-1 w-full">
+                                  <button
+                                    onClick={() => setExpandedSubDropdown(isSubExpanded ? null : subItem.id)}
+                                    className={cn(
+                                      "group flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-sm transition-all",
+                                      isSubActive && !isSubExpanded
+                                        ? "bg-white/20 font-bold text-white shadow-md backdrop-blur-md border border-white/30"
+                                        : "text-white/80 font-medium hover:bg-white/15 hover:text-white",
+                                    )}
+                                  >
+                                    <SubIcon className="size-3.5 shrink-0 text-amber-400/80 drop-shadow" />
+                                    <span className="min-w-0 flex-1 truncate font-semibold">{subItem.label}</span>
+                                    {isSubExpanded ? (
+                                      <ChevronUp className="size-3.5 shrink-0 text-white/60" />
+                                    ) : (
+                                      <ChevronDown className="size-3.5 shrink-0 text-white/60" />
+                                    )}
+                                  </button>
+
+                                  {isSubExpanded && (
+                                    <div className="flex flex-col gap-0.5 pl-7 pr-1 pb-1">
+                                      {subItem.dropdownItems.map(subSubItem => {
+                                        const SubSubIcon = subSubItem.icon;
+                                        const isSubSubActive = subSubItem.id === activeId;
+                                        return (
+                                          <button
+                                            key={subSubItem.id}
+                                            onClick={() => {
+                                              handleTabSelect(subSubItem.id);
+                                              setOpen(false);
+                                            }}
+                                            className={cn(
+                                              "group flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-1.5 text-left text-xs transition-all",
+                                              isSubSubActive
+                                                ? "bg-white/30 font-bold text-white shadow-sm backdrop-blur-md border border-white/40"
+                                                : "text-white/70 font-medium hover:bg-white/10 hover:text-white",
+                                            )}
+                                          >
+                                            <SubSubIcon className="size-3 shrink-0 text-amber-400/70 drop-shadow-sm" />
+                                            <span className="min-w-0 flex-1 truncate">{subSubItem.label}</span>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <button
+                                key={subItem.id}
+                                onClick={() => {
+                                  handleTabSelect(subItem.id);
+                                  setOpen(false);
+                                }}
+                                className={cn(
+                                  "group flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-sm transition-all",
+                                  isSubActive
+                                    ? "bg-white/30 font-bold text-white shadow-md backdrop-blur-md border border-white/40"
+                                    : "text-white/80 font-medium hover:bg-white/15 hover:text-white",
+                                )}
+                              >
+                                <SubIcon className="size-3.5 shrink-0 text-amber-400/80 drop-shadow" />
+                                <span className="min-w-0 flex-1 truncate">{subItem.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                const isActive = item.id === activeId;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      handleTabSelect(item.id);
+                    }}
+                    className={cn(
+                      "group flex w-full items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left text-sm transition-all",
+                      isActive
+                        ? "bg-white/30 font-bold text-white shadow-md backdrop-blur-md border border-white/40"
+                        : "text-white/90 font-medium hover:bg-white/20 hover:text-white",
+                    )}
+                  >
+                    <Icon className="size-4 shrink-0 text-amber-400 drop-shadow" />
+                    <span className="min-w-0 flex-1 truncate font-semibold drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]">{item.label}</span>
+                  </button>
                 );
-              }
+              })}
+            </nav>
 
-              const isActive = item.id === activeId;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    handleTabSelect(item.id);
-                  }}
-                  className={cn(
-                    "group flex w-full items-center gap-3.5 rounded-[10px] px-3.5 py-3 text-left text-sm transition-all",
-                    isActive
-                      ? "bg-white/30 font-bold text-white shadow-md backdrop-blur-md border border-white/40"
-                      : "text-white/90 font-medium hover:bg-white/20 hover:text-white",
-                  )}
-                >
-                  <Icon className="size-4 shrink-0 text-amber-400 drop-shadow" />
-                  <span className="min-w-0 flex-1 truncate font-semibold drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+            {/* Centered Brand Logo & Back to Home */}
+            <div className="flex shrink-0 flex-col items-center justify-end p-4 gap-2.5 border-t border-white/10 mt-2">
+              <div className="mx-auto flex flex-col items-center justify-center text-center ">
+                <img
+                  src={displayLogo}
+                  alt="Project Logo"
+                  width={360}
+                  height={120}
+                  className="h-16 sm:h-20 w-auto  object-cover  p-1 rounded-[16px] bg-[#fff]"
+                  loading="eager"
+                />
+              </div>
 
-          {/* Centered Brand Logo & Back to Home */}
-          <div className="flex shrink-0 flex-col items-center justify-end p-4 gap-2.5 border-t border-white/10 mt-2">
-            <div className="mx-auto flex flex-col items-center justify-center text-center ">
-              <img
-                src={displayLogo}
-                alt="Project Logo"
-                width={360}
-                height={120}
-                className="h-16 sm:h-20 w-auto  object-cover  p-1 rounded-[16px] bg-[#fff]"
-                loading="eager"
-              />
+              {/* Back to Home Button right after logo */}
+              <Link
+                to="/"
+                className="group relative w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#d4a84b] via-[#b8862e] to-[#8a6020] text-white font-bold text-xs uppercase tracking-wider shadow-[0_4px_16px_rgba(184,134,46,0.35)] hover:shadow-[0_6px_20px_rgba(212,168,75,0.4)] hover:brightness-110 active:scale-[0.99] transition-all duration-700 ease-in-out cursor-pointer border border-[#f5d076]/40 overflow-hidden"
+              >
+                {/* Soft slow shimmer sweep effect on hover */}
+                <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1200 ease-in-out bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+                <Home className="size-4 text-white group-hover:-translate-x-0.5 transition-transform duration-700 ease-in-out" />
+                <span className="relative z-10 font-bold drop-shadow-sm">Back to Home</span>
+              </Link>
             </div>
-
-            {/* Back to Home Button right after logo */}
-            <Link
-              to="/"
-              className="group relative w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#d4a84b] via-[#b8862e] to-[#8a6020] text-white font-bold text-xs uppercase tracking-wider shadow-[0_4px_16px_rgba(184,134,46,0.35)] hover:shadow-[0_6px_20px_rgba(212,168,75,0.4)] hover:brightness-110 active:scale-[0.99] transition-all duration-700 ease-in-out cursor-pointer border border-[#f5d076]/40 overflow-hidden"
-            >
-              {/* Soft slow shimmer sweep effect on hover */}
-              <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1200 ease-in-out bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-              <Home className="size-4 text-white group-hover:-translate-x-0.5 transition-transform duration-700 ease-in-out" />
-              <span className="relative z-10 font-bold drop-shadow-sm">Back to Home</span>
-            </Link>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
 
       {/* Backdrop (no blur on main window) */}
-      {open && (
+      {open && !isShowcaseProject && (
         <button
           aria-label="Close menu"
           onClick={() => setOpen(false)}
@@ -4076,10 +7109,42 @@ function IndexComponentInner() {
       {/* Viewer — always full screen */}
       <section className="relative flex h-full min-w-0 flex-1 flex-col">
         {/* Floating glass toggle on every view */}
-        <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />
+        {!isShowcaseProject && <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />}
 
-        <div className="relative min-h-0 flex-1 bg-background">
-          {active.kind === "Gallery" && images.length > 0 ? (
+        <div className={cn("relative min-h-0 flex-1 bg-background", isLanding && "h-full overflow-y-auto overflow-x-hidden")}>
+          {activeId === "landing" || active?.kind === "Landing" ? (
+            targetId.toLowerCase() === "exotica" ? (
+              <ExoticaLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
+            ) : targetId.toLowerCase() === "ernika" ? (
+              <ErnikaLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
+            ) : targetId.toLowerCase() === "eureka" ? (
+              <EurekaLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
+
+            ) : (
+              <EkaLandingShowcase
+                onSelectTab={handleTabSelect}
+                onOpenOnePager={() => handleTabSelect("one-pager")}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
+            )
+          ) : active.kind === "Gallery" && images.length > 0 ? (
             <div
               className="relative h-full w-full overflow-hidden bg-black/95 select-none"
               onTouchStart={handleTouchStart}
@@ -4336,7 +7401,7 @@ function IndexComponentInner() {
 
                   {/* Download Button */}
                   <button
-                    onClick={() => handleDownloadDocument(active.src, active.label)}
+                    onClick={() => handleDownloadDocument(active.src || "", active.label)}
                     className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-gradient-to-r from-amber-500/20 via-amber-400/20 to-amber-600/20 hover:from-amber-500/30 hover:to-amber-600/30 text-amber-300 hover:text-white px-3 py-1.5 text-xs font-semibold transition-all shadow-sm active:scale-95 cursor-pointer"
                     title={`Download ${active.label}`}
                   >
@@ -4346,7 +7411,7 @@ function IndexComponentInner() {
 
                   {/* Print Button */}
                   <button
-                    onClick={() => handlePrintDocument(active.src)}
+                    onClick={() => handlePrintDocument(active.src || "")}
                     className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
                     title={`Print ${active.label}`}
                   >
@@ -4606,6 +7671,45 @@ function IndexComponentInner() {
           </div>
         </div>
       )}
+
+      {/* Awesome Floating Bottom Navigation Dock for Showcase Projects */}
+      {isShowcaseProject && activeId !== "landing" && (
+        <EkaBottomNavDock
+          activeId={activeId}
+          onSelectTab={handleTabSelect}
+          dynamicItems={dynamicItems}
+          targetId={targetId}
+        />
+      )}
+
+      {/* Mobile Top-Right Navigation Menu Toggle Button for Showcase Projects */}
+      {isShowcaseProject && (
+        <button
+          type="button"
+          onClick={() => setIsEkaMobileDrawerOpen(true)}
+          aria-label="Open Project Navigation Menu"
+          className="fixed top-3.5 right-3.5 sm:top-5 sm:right-5 z-40 lg:hidden flex items-center justify-center size-9 sm:size-10 rounded-full bg-slate-950/92 text-white border border-amber-500/50 shadow-2xl backdrop-blur-md hover:bg-slate-900 active:scale-95 transition-all cursor-pointer select-none"
+        >
+          <Menu className="size-5 text-amber-400 shrink-0" />
+        </button>
+      )}
+
+      {/* Mobile Slide-Over Navigation Drawer from Right Side */}
+      {isShowcaseProject && (
+        <EkaMobileNavDrawer
+          isOpen={isEkaMobileDrawerOpen}
+          onClose={() => setIsEkaMobileDrawerOpen(false)}
+          activeId={activeId}
+          onSelectTab={handleTabSelect}
+          dynamicItems={dynamicItems}
+          sanityData={sanityData}
+          projectLogo={displayLogo}
+          user={user}
+          onLogout={handleExperienceLogout}
+          targetId={targetId}
+        />
+      )}
+
     </main>
   );
 }

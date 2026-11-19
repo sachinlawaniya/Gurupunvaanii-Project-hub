@@ -1,10 +1,10 @@
 import { createClient } from "@sanity/client";
-import imageUrlBuilder from "@sanity/image-url";
+import { createImageUrlBuilder } from "@sanity/image-url";
 
 export const sanityClient = createClient({
   projectId: "60n3tu0m",
   dataset: "production",
-  useCdn: true,
+  useCdn: false, // Set false so updates in Sanity Studio appear instantly without CDN cache delay
   apiVersion: "2024-03-20",
 });
 
@@ -21,7 +21,7 @@ export const sanityWriteClient = createClient({
   token: SANITY_WRITE_TOKEN,
 });
 
-const builder = imageUrlBuilder(sanityClient);
+const builder = createImageUrlBuilder(sanityClient);
 
 export function urlFor(source: any) {
   return builder.image(source);

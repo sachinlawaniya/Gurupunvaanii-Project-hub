@@ -6,6 +6,90 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, "..");
 
+// Suppress non-fatal Prisma DLL Application Control blocks during static prerendering
+process.on("unhandledRejection", (reason) => {
+  if (reason && (reason.name === "PrismaClientInitializationError" || String(reason).includes("query_engine"))) {
+    return;
+  }
+  console.warn("[unhandledRejection]", reason);
+});
+
+const PROJECT_META = {
+  eka: {
+    title: "Guru Punvaanii EKA — Project Experience Center",
+    description:
+      "A grand plotted destination on Anekal–Hosur Road, Bengaluru. 50 acres, 657 premium villa plots across 3 phases. BMRDA approved.",
+    image: "https://projects.gurupunvaanii.com/eka-preview.jpg",
+  },
+  exotica: {
+    title: "Guru Punvaanii EXOTICA — Tranquil Luxury Plotted Retreat",
+    description:
+      "A tranquil luxury sanctuary off Anekal–Attibele Road, Bengaluru. 6.2 acres, 73 premium villa plots. BMRDA & RERA approved.",
+    image: "https://projects.gurupunvaanii.com/exotica-preview.jpg",
+  },
+  ernika: {
+    title: "Guru Punvaanii ERNIKA — Amazon-Themed Plotted Sanctuary",
+    description:
+      "An Amazon-themed sanctuary in Anekal, Bengaluru. 12.5 acres, 220 premium villa plots. Biophilic rainforest living. BMRDA & RERA approved.",
+    image: "https://projects.gurupunvaanii.com/ernika-preview.jpg",
+  },
+  eureka: {
+    title: "Guru Punvaanii EUREKA — Modern Plotted Township",
+    description:
+      "A modern plotted sanctuary off Bengaluru–Mysuru Expressway, Bidadi, Greater Bengaluru. 17.5 acres, 243 premium villa plots. BMRDA & RERA approved.",
+    image: "https://projects.gurupunvaanii.com/eureka-preview.jpg",
+  },
+  shyam_residency: {
+    title: "Guru Punvaanii Shyam Residency — Project Experience Center",
+    description:
+      "Explore Guru Punvaanii Shyam Residency: premium villa plots, live layout availability, master plan and brochures.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+  ekansh: {
+    title: "Guru Punvaanii Ekansh — Project Experience Center",
+    description:
+      "Explore Guru Punvaanii Ekansh: premium plotted development, live availability, master plan and brochures.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+  spn: {
+    title: "Guru Punvaanii SPN — Project Experience Center",
+    description:
+      "Explore Guru Punvaanii SPN: premium plotted development, live inventory, master plan and brochures.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+};
+
+function injectProjectMeta(htmlStr, route) {
+  const meta = PROJECT_META[route.toLowerCase()];
+  if (!meta || !htmlStr) return htmlStr;
+
+  let updated = htmlStr;
+  updated = updated.replace(/<title>.*?<\/title>/i, `<title>${meta.title}</title>`);
+  if (/name="description"/i.test(updated)) {
+    updated = updated.replace(/<meta\s+name="description"\s+content=".*?"\s*\/?>/i, `<meta name="description" content="${meta.description}"/>`);
+  }
+  if (/property="og:title"/i.test(updated)) {
+    updated = updated.replace(/<meta\s+property="og:title"\s+content=".*?"\s*\/?>/i, `<meta property="og:title" content="${meta.title}"/>`);
+  }
+  if (/property="og:description"/i.test(updated)) {
+    updated = updated.replace(/<meta\s+property="og:description"\s+content=".*?"\s*\/?>/i, `<meta property="og:description" content="${meta.description}"/>`);
+  }
+  if (/property="og:image"/i.test(updated)) {
+    updated = updated.replace(/<meta\s+property="og:image"\s+content=".*?"\s*\/?>/i, `<meta property="og:image" content="${meta.image}"/>`);
+  }
+  if (/name="twitter:title"/i.test(updated)) {
+    updated = updated.replace(/<meta\s+name="twitter:title"\s+content=".*?"\s*\/?>/i, `<meta name="twitter:title" content="${meta.title}"/>`);
+  }
+  if (/name="twitter:description"/i.test(updated)) {
+    updated = updated.replace(/<meta\s+name="twitter:description"\s+content=".*?"\s*\/?>/i, `<meta name="twitter:description" content="${meta.description}"/>`);
+  }
+  if (/name="twitter:image"/i.test(updated)) {
+    updated = updated.replace(/<meta\s+name="twitter:image"\s+content=".*?"\s*\/?>/i, `<meta name="twitter:image" content="${meta.image}"/>`);
+  }
+
+  return updated;
+}
+
 async function copyDir(src, dest) {
   await fs.promises.mkdir(dest, { recursive: true });
   const entries = await fs.promises.readdir(src, { withFileTypes: true });
@@ -47,49 +131,74 @@ async function main() {
   }
 
   let serverReady = false;
+  const nitroApp = globalThis.__nitro__?.default;
+  const renderPath = async (pathname) => {
+    const url = `http://localhost:3000${pathname.startsWith("/") ? pathname : "/" + pathname}`;
+    if (nitroApp?.fetch) {
+      try {
+        const res = await nitroApp.fetch(new Request(url));
+        if (res && res.status >= 200 && res.status < 400) {
+          return await res.text();
+        }
+      } catch (err) {
+        console.warn(`In-process render failed for ${pathname}:`, err?.message || err);
+      }
+    }
+    const res = await fetch(url);
+    if (res.ok) {
+      return await res.text();
+    }
+    throw new Error(`HTTP ${res.status}`);
+  };
+
   for (let i = 0; i < 30; i++) {
     try {
-      const res = await fetch("http://127.0.0.1:3000/");
-      if (res.ok) {
-        const html = await res.text();
+      const html = await renderPath("/");
+      if (html && html.length > 0) {
         const indexPath = path.join(distDir, "index.html");
         await fs.promises.writeFile(indexPath, html, "utf-8");
         console.log(`✓ Successfully generated dist/index.html (${(html.length / 1024).toFixed(1)} KB)`);
 
-        // Also prerender /ernika
-        try {
-          const ernikaRes = await fetch("http://127.0.0.1:3000/ernika");
-          const ernikaHtml = ernikaRes.ok ? await ernikaRes.text() : html;
-          
-          await fs.promises.writeFile(path.join(distDir, "ernika.html"), ernikaHtml, "utf-8");
-          const ernikaDir = path.join(distDir, "ernika");
-          await fs.promises.mkdir(ernikaDir, { recursive: true });
-          await fs.promises.writeFile(path.join(ernikaDir, "index.html"), ernikaHtml, "utf-8");
-          
-          console.log(`✓ Successfully generated dist/ernika.html & dist/ernika/index.html (${(ernikaHtml.length / 1024).toFixed(1)} KB)`);
-        } catch (e) {
-          console.warn("Notice: /ernika fallback prerender using root html");
-        }
+        // Prerender all project pages and routes
+        const routesToPrerender = [
+          "eka",
+          "ernika",
+          "admin",
+          "eureka",
+          "shyam_residency",
+          "exotica",
+          "ekansh",
+          "spn",
+          "coming-soon"
+        ];
 
-        // Also prerender /admin
-        try {
-          const adminRes = await fetch("http://127.0.0.1:3000/admin");
-          const adminHtml = adminRes.ok ? await adminRes.text() : html;
-          
-          await fs.promises.writeFile(path.join(distDir, "admin.html"), adminHtml, "utf-8");
-          const adminDir = path.join(distDir, "admin");
-          await fs.promises.mkdir(adminDir, { recursive: true });
-          await fs.promises.writeFile(path.join(adminDir, "index.html"), adminHtml, "utf-8");
-          
-          console.log(`✓ Successfully generated dist/admin.html & dist/admin/index.html (${(adminHtml.length / 1024).toFixed(1)} KB)`);
-        } catch (e) {
-          console.warn("Notice: /admin fallback prerender using root html");
+        for (const route of routesToPrerender) {
+          try {
+            const rawRouteHtml = await renderPath(`/${route}`);
+            const finalHtml = injectProjectMeta(rawRouteHtml || html, route);
+            await fs.promises.writeFile(path.join(distDir, `${route}.html`), finalHtml, "utf-8");
+            const routeDir = path.join(distDir, route);
+            await fs.promises.mkdir(routeDir, { recursive: true });
+            await fs.promises.writeFile(path.join(routeDir, "index.html"), finalHtml, "utf-8");
+            
+            console.log(`✓ Successfully generated dist/${route}.html & dist/${route}/index.html (${(finalHtml.length / 1024).toFixed(1)} KB)`);
+          } catch (e) {
+            const fallbackHtml = injectProjectMeta(html, route);
+            await fs.promises.writeFile(path.join(distDir, `${route}.html`), fallbackHtml, "utf-8");
+            const routeDir = path.join(distDir, route);
+            await fs.promises.mkdir(routeDir, { recursive: true });
+            await fs.promises.writeFile(path.join(routeDir, "index.html"), fallbackHtml, "utf-8");
+            console.log(`✓ Fallback generated dist/${route}.html & dist/${route}/index.html (${(fallbackHtml.length / 1024).toFixed(1)} KB)`);
+          }
         }
 
         serverReady = true;
         break;
       }
-    } catch {
+    } catch (err) {
+      if (i === 0 || i === 10 || i === 20 || i === 29) {
+        console.log(`Render attempt ${i + 1} error:`, err?.message || err);
+      }
       await new Promise((r) => setTimeout(r, 400));
     }
   }

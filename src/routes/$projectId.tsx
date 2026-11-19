@@ -1,35 +1,89 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { IndexComponent } from "./index";
 
+interface ProjectMetaInfo {
+  title: string;
+  description: string;
+  image: string;
+}
+
+const PROJECT_META: Record<string, ProjectMetaInfo> = {
+  eka: {
+    title: "Guru Punvaanii EKA — Project Experience Center",
+    description:
+      "A grand plotted destination on Anekal–Hosur Road, Bengaluru. 50 acres, 657 premium villa plots across 3 phases. BMRDA approved.",
+    image: "https://projects.gurupunvaanii.com/eka-preview.jpg",
+  },
+  exotica: {
+    title: "Guru Punvaanii EXOTICA — Tranquil Luxury Plotted Retreat",
+    description:
+      "A tranquil luxury sanctuary off Anekal–Attibele Road, Bengaluru. 6.2 acres, 73 premium villa plots. BMRDA & RERA approved.",
+    image: "https://projects.gurupunvaanii.com/exotica-preview.jpg",
+  },
+  ernika: {
+    title: "Guru Punvaanii ERNIKA — Amazon-Themed Plotted Sanctuary",
+    description:
+      "An Amazon-themed sanctuary in Anekal, Bengaluru. 12.5 acres, 220 premium villa plots. Biophilic rainforest living. BMRDA & RERA approved.",
+    image: "https://projects.gurupunvaanii.com/ernika-preview.jpg",
+  },
+  eureka: {
+    title: "Guru Punvaanii EUREKA — Modern Plotted Township",
+    description:
+      "A modern plotted sanctuary off Bengaluru–Mysuru Expressway, Bidadi, Greater Bengaluru. 17.5 acres, 243 premium villa plots. BMRDA & RERA approved.",
+    image: "https://projects.gurupunvaanii.com/eureka-preview.jpg",
+  },
+  shyam_residency: {
+    title: "Guru Punvaanii Shyam Residency — Project Experience Center",
+    description:
+      "Explore Guru Punvaanii Shyam Residency: premium villa plots, live layout availability, master plan and brochures.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+  ekansh: {
+    title: "Guru Punvaanii Ekansh — Project Experience Center",
+    description:
+      "Explore Guru Punvaanii Ekansh: premium plotted development, live availability, master plan and brochures.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+  spn: {
+    title: "Guru Punvaanii SPN — Project Experience Center",
+    description:
+      "Explore Guru Punvaanii SPN: premium plotted development, live inventory, master plan and brochures.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+};
+
 export const Route = createFileRoute("/$projectId")({
-  head: () => ({
-    meta: [
-      { name: "robots", content: "noindex, nofollow, noarchive" },
-      { name: "googlebot", content: "noindex, nofollow" },
-      { title: "Ernika — Project Experience Center" },
-      {
-        name: "description",
-        content:
-          "Explore the Ernika project: live inventory, proximity, renders, 3D walkthrough, master plan, brochure and testimonials in one immersive viewer.",
-      },
-      { property: "og:site_name", content: "Guru Punvaanii Properties" },
-      { property: "og:title", content: "Ernika — Project Experience Center" },
-      {
-        property: "og:description",
-        content:
-          "Inventory, proximity, renders, 3D video, master plan, brochure and testimonials — all in one screen.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:image", content: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRNKjf-qDKnyxxFRAShp81eaURdeCKklC4bR7-tnsMVPBho89-1fY27Tw&s=10" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Ernika — Project Experience Center" },
-      {
-        name: "twitter:description",
-        content:
-          "Inventory, proximity, renders, 3D video, master plan, brochure and testimonials — all in one screen.",
-      },
-      { name: "twitter:image", content: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRNKjf-qDKnyxxFRAShp81eaURdeCKklC4bR7-tnsMVPBho89-1fY27Tw&s=10" },
-    ],
-  }),
+  head: (ctx) => {
+    const rawId = (ctx as { params?: { projectId?: string } })?.params?.projectId?.toLowerCase() || "";
+    const meta = PROJECT_META[rawId] || {
+      title: rawId
+        ? `Guru Punvaanii ${rawId.toUpperCase()} — Project Experience Center`
+        : "Guru Punvaanii — Project Experience Center",
+      description:
+        "Explore Guru Punvaanii premium plotted developments, live inventory, master layouts, 3D walkthroughs, and brochures.",
+      image: "https://projects.gurupunvaanii.com/og-preview.png",
+    };
+
+    return {
+      meta: [
+        { name: "robots", content: "noindex, nofollow, noarchive" },
+        { name: "googlebot", content: "noindex, nofollow" },
+        { title: meta.title },
+        { name: "description", content: meta.description },
+        { property: "og:site_name", content: "Guru Punvaanii Properties" },
+        { property: "og:title", content: meta.title },
+        { property: "og:description", content: meta.description },
+        { property: "og:type", content: "website" },
+        { property: "og:image", content: meta.image },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:url", content: `https://projects.gurupunvaanii.com/${rawId}` },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: meta.title },
+        { name: "twitter:description", content: meta.description },
+        { name: "twitter:image", content: meta.image },
+      ],
+    };
+  },
   component: IndexComponent,
 });
