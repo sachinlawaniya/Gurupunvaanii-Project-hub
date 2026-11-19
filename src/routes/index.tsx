@@ -77,6 +77,7 @@ import exoticaEntranceGateImg from "@/assets/gallery/exotica-entrance-gate.jpg";
 import eleganceVillaImg from "@/assets/elegance-villa.webp";
 import eleganceEntranceArchNightImg from "@/assets/elegance-entrance-arch-night.webp";
 import shyamResidencyHeroImg from "@/assets/shyam-residency-hero.webp";
+import shyamResidencyLogoPng from "@/assets/shyam-residency-logo.png";
 import ekaHeroBgImg from "@/assets/eka-hero-bg.jpg";
 import kotariTestimonialMp4 from "@/assets/ernika_testimonial/Kotari Sridhar Landscape.mp4";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
@@ -294,7 +295,7 @@ const MASTER_PROJECTS: RealEstateProject[] = [
     totalUnits: "115 Plots",
     experienceUrl: "/shyam_residency",
     isFeatured: true,
-    logoUrl: "/logo.avif"
+    logoUrl: "/shyam-residency-logo.png"
   },
   {
     id: "exotica",
@@ -4498,8 +4499,9 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
     "/eka-hero-bg.jpg";
 
   const projectLogo =
-    displayLogo ||
-    sanityData?.logoUrl;
+    (displayLogo && !String(displayLogo).includes("ernika-logo") ? displayLogo : null) ||
+    (sanityData?.logoUrl && !String(sanityData.logoUrl).includes("ernika-logo") ? sanityData.logoUrl : null) ||
+    shyamResidencyLogoPng;
 
   const mapUrl =
     sanityData?.googleMapsUrl ||
@@ -4542,15 +4544,11 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
 
               {/* Project Logo Box */}
               <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[190px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
-                {projectLogo && !projectLogo.includes("ernika-logo") ? (
-                  <img
-                    src={projectLogo}
-                    alt={sanityData?.name || "SHYAM RESIDENCY"}
-                    className="max-h-full max-w-full object-contain"
-                  />
-                ) : (
-                  <span className="font-playfair text-base sm:text-lg font-black text-[#C26715] tracking-wide whitespace-nowrap">SHYAM RESIDENCY</span>
-                )}
+                <img
+                  src={projectLogo || shyamResidencyLogoPng}
+                  alt={sanityData?.name || "Guru Punvaanii Shyam Residency"}
+                  className="max-h-full max-w-full object-contain"
+                />
               </div>
             </div>
 
@@ -4654,126 +4652,140 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
       </main>
 
       {/* 3. BOTTOM NAVIGATION BAR (FIXED DOCK ON ALL SCREENS — DOES NOT SCROLL) */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 backdrop-blur-xl shadow-[0_-4px_25px_rgba(0,0,0,0.08)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
-        <div className="relative flex items-center justify-between w-full">
-          {/* Left scroll button for mobile / overflow */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#E5DFD3] bg-[#FAF7F2]/95 backdrop-blur-md shrink-0">
+        <div className="relative flex items-center w-full">
+          {/* Scroll indicators for small screens */}
           {canScrollLeft && (
             <button
               onClick={handleScrollLeft}
-              className="absolute left-1 z-30 p-2 rounded-full bg-white/95 text-[#1C1917] shadow-lg border border-[#EBE4D8] hover:bg-white active:scale-95 transition-all md:hidden"
-              aria-label="Scroll navigation left"
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
             >
-              <ChevronLeft className="size-4 text-[#C26715]" />
+              <ChevronLeft className="size-4" />
             </button>
           )}
 
-          {/* Center items container */}
           <div
             ref={landingScrollRef}
-            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scroll-smooth w-full px-3 sm:px-6 py-2.5 sm:py-3.5 md:justify-center"
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
           >
-            {navItems.map((item) => {
-              const Icon = item.icon || LayoutGrid;
-              const hasDropdown = Boolean(item.dropdownItems && item.dropdownItems.length > 0);
-              const isOpen = openDropdownId === item.id;
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
 
-              return (
-                <div
-                  key={item.id}
-                  className="relative shrink-0"
-                  onMouseEnter={() => {
-                    if (hasDropdown && window.innerWidth >= 768) {
-                      openDropdown(item.id);
-                    }
-                  }}
-                  onMouseLeave={() => {
-                    if (hasDropdown && window.innerWidth >= 768) {
-                      closeDropdown();
-                    }
-                  }}
-                >
-                  <button
-                    ref={(el) => (dropdownBtnRefs.current[item.id] = el)}
-                    onClick={() => {
-                      if (hasDropdown) {
-                        if (isOpen) {
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2.5 sm:p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+                            <div className="flex flex-col gap-1">
+                              {item.dropdownItems?.map((sub) => {
+                                const SubIcon = sub.icon || resolveItemIcon(sub.id, sub.label, sub.kind);
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(sub.id);
+                                    }}
+                                    className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-[#FAF7F2] hover:text-[#C26715] text-[#57534E] text-left transition-colors font-medium cursor-pointer"
+                                  >
+                                    <SubIcon className="size-3.5 text-[#C26715] shrink-0" />
+                                    <span>{sub.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
                           setOpenDropdownId(null);
-                        } else {
-                          openDropdown(item.id);
-                        }
-                      } else {
-                        setOpenDropdownId(null);
-                        onSelectTab(item.id);
-                      }
-                    }}
-                    className={cn(
-                      "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-[13px] font-bold tracking-tight whitespace-nowrap transition-all duration-200 cursor-pointer select-none",
-                      isOpen
-                        ? "bg-[#C26715] text-white shadow-md shadow-[#C26715]/25"
-                        : "text-[#57534E] hover:text-[#1C1917] hover:bg-white/80 active:scale-95"
+                          onSelectTab(item.id);
+                        }}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
                     )}
-                  >
-                    <Icon className={cn("size-3.5 sm:size-4 shrink-0", isOpen ? "text-white" : "text-[#C26715]")} />
-                    <span>{item.label}</span>
-                    {hasDropdown && (
-                      <ChevronDown
-                        className={cn("size-3 transition-transform duration-200", isOpen && "rotate-180")}
-                      />
-                    )}
-                  </button>
-                </div>
-              );
-            })}
+                  </Fragment>
+                );
+              })}
+            </nav>
           </div>
 
           {/* Right scroll button for mobile / overflow */}
           {canScrollRight && (
             <button
               onClick={handleScrollRight}
-              className="absolute right-1 z-30 p-2 rounded-full bg-white/95 text-[#1C1917] shadow-lg border border-[#EBE4D8] hover:bg-white active:scale-95 transition-all md:hidden"
-              aria-label="Scroll navigation right"
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
             >
-              <ChevronRight className="size-4 text-[#C26715]" />
+              <ChevronRight className="size-4" />
             </button>
           )}
         </div>
       </div>
-
-      {/* Floating portal dropdown menu */}
-      {openDropdownId && dropdownPos && (
-        <div
-          style={{
-            position: "fixed",
-            bottom: `${dropdownPos.bottom}px`,
-            left: `${dropdownPos.left}px`,
-            zIndex: 9999,
-          }}
-          className="w-60 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#EBE4D8] shadow-[0_16px_40px_-8px_rgba(0,0,0,0.18)] p-1.5 animate-in fade-in zoom-in-95 duration-150"
-          onMouseEnter={() => {
-            if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
-          }}
-          onMouseLeave={closeDropdown}
-        >
-          {navItems
-            .find((it) => it.id === openDropdownId)
-            ?.dropdownItems?.map((sub) => {
-              const SubIcon = sub.icon || LayoutGrid;
-              return (
-                <button
-                  key={sub.id}
-                  onClick={() => {
-                    setOpenDropdownId(null);
-                    onSelectTab(sub.id);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-bold text-[#44403C] hover:text-[#C26715] hover:bg-[#FAF7F2] transition-colors text-left cursor-pointer"
-                >
-                  <SubIcon className="size-3.5 text-[#C26715] shrink-0" />
-                  <span className="truncate">{sub.label}</span>
-                </button>
-              );
-            })}
-        </div>
-      )}
 
     </div>
   );
@@ -6938,9 +6950,10 @@ function IndexComponentInner() {
     const eleganceDef = MASTER_PROJECTS.find((p) => p.id === "elegance");
     if (eleganceDef?.logoUrl) displayLogo = eleganceDef.logoUrl;
   }
-  if ((targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency") && !sanityData?.logoUrl) {
-    const shyamDef = MASTER_PROJECTS.find((p) => p.id === "shyam_residency");
-    if (shyamDef?.logoUrl) displayLogo = shyamDef.logoUrl;
+  if (targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency") {
+    if (!sanityData?.logoUrl || String(sanityData.logoUrl).includes("ernika-logo")) {
+      displayLogo = shyamResidencyLogoPng;
+    }
   }
 
   useEffect(() => {
