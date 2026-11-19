@@ -27,6 +27,12 @@ const PROJECT_META = {
       "A tranquil luxury sanctuary off Anekal–Attibele Road, Bengaluru. 6.2 acres, 73 premium villa plots. BMRDA & RERA approved.",
     image: "https://projects.gurupunvaanii.com/exotica-preview.jpg",
   },
+  elegance: {
+    title: "Guru Punvaanii ELEGANCE — Climate-Controlled Luxury Villas",
+    description:
+      "A 6.2-acre climate-controlled luxury villa township in Bidadi, Bengaluru with 103 premium 4 BHK triplex villas. BMICAPA & RERA approved.",
+    image: "https://projects.gurupunvaanii.com/elegance-preview.jpg",
+  },
   ernika: {
     title: "Guru Punvaanii ERNIKA — Amazon-Themed Plotted Sanctuary",
     description:
@@ -167,6 +173,7 @@ async function main() {
           "eureka",
           "shyam_residency",
           "exotica",
+          "elegance",
           "ekansh",
           "spn",
           "coming-soon"
