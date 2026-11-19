@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+﻿import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback, useRef, Fragment } from "react";
 import {
@@ -4108,7 +4108,7 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
             {/* Explore ELEGANCE Website Button */}
             <div className="mb-4 sm:mb-5">
               <a
-           href="https://gurupunvaanii.com/our-projects/villas/elegance/"
+                href="https://gurupunvaanii.com/our-projects/villas/elegance/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
@@ -4587,7 +4587,7 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
 
             {/* Headline — Playfair Display (Primary Heading) */}
             <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Discover Ready-to-Register Premium Plots at"}<br />
+              {sanityData?.headingLine1 || "Ready-to-Register Plots at"}<br />
               {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">Shyam Residency.</span></>}
             </h1>
 
@@ -7783,25 +7783,25 @@ function EkaMobileNavDrawer({
   const isSpn = targetId?.toLowerCase() === "spn";
   const projectName = sanityData?.name || (
     isEtash ? "Guru Punvaanii Etasha" :
-    isEkansh ? "Guru Punvaanii Ekansh" :
-    isSpn ? "Guru Punvaanii SPN" :
-    isShyam ? "Guru Punvaanii Shyam Residency" :
-    isElegance ? "Guru Punvaanii Elegance" :
-    isExotica ? "Guru Punvaanii Exotica" :
-    isErnika ? "Guru Punvaanii Ernika" :
-    isEureka ? "Guru Punvaanii Eureka" :
-    "Guru Punvaanii EKA"
+      isEkansh ? "Guru Punvaanii Ekansh" :
+        isSpn ? "Guru Punvaanii SPN" :
+          isShyam ? "Guru Punvaanii Shyam Residency" :
+            isElegance ? "Guru Punvaanii Elegance" :
+              isExotica ? "Guru Punvaanii Exotica" :
+                isErnika ? "Guru Punvaanii Ernika" :
+                  isEureka ? "Guru Punvaanii Eureka" :
+                    "Guru Punvaanii EKA"
   );
   const shortName = (
     isEtash ? "ETASHA" :
-    isEkansh ? "EKANSH" :
-    isSpn ? "SPN" :
-    isShyam ? "SHYAM RESIDENCY" :
-    isElegance ? "ELEGANCE" :
-    isExotica ? "EXOTICA" :
-    isErnika ? "ERNIKA" :
-    isEureka ? "EUREKA" :
-    "EKA"
+      isEkansh ? "EKANSH" :
+        isSpn ? "SPN" :
+          isShyam ? "SHYAM RESIDENCY" :
+            isElegance ? "ELEGANCE" :
+              isExotica ? "EXOTICA" :
+                isErnika ? "ERNIKA" :
+                  isEureka ? "EUREKA" :
+                    "EKA"
   );
 
   const fallbackNavItems: Item[] = useMemo(
