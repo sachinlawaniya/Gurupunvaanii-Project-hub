@@ -4586,8 +4586,8 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
             </div>
 
             {/* Headline — Playfair Display (Primary Heading) */}
-            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[32px] xl:text-[38px] 2xl:text-[42px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Step Into Tranquility at"}<br />
+            <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Tranquil Plotted Living at"}<br />
               {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">SHYAM RESIDENCY</span></>}
             </h1>
 
@@ -5060,7 +5060,7 @@ function EtashLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIte
 
             {/* Headline — Playfair Display (Primary Heading) */}
             <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Island Living at"}<br />
+              {sanityData?.headingLine1 || "Luxury Island Living at"}<br />
               {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">ETASHA</span></>}
             </h1>
 
@@ -5532,7 +5532,7 @@ function EkanshLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
 
             {/* Headline — Playfair Display (Primary Heading) */}
             <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Heritage Living at"}<br />
+              {sanityData?.headingLine1 || "Royal Heritage Living at"}<br />
               {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">EKANSH</span></>}
             </h1>
 
