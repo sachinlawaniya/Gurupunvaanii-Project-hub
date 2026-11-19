@@ -76,6 +76,7 @@ import ekaEntranceArchImg from "@/assets/gallery/eka-entrance-arch-official.webp
 import exoticaEntranceGateImg from "@/assets/gallery/exotica-entrance-gate.jpg";
 import eleganceVillaImg from "@/assets/elegance-villa.webp";
 import eleganceEntranceArchNightImg from "@/assets/elegance-entrance-arch-night.webp";
+import shyamResidencyHeroImg from "@/assets/shyam-residency-hero.webp";
 import ekaHeroBgImg from "@/assets/eka-hero-bg.jpg";
 import kotariTestimonialMp4 from "@/assets/ernika_testimonial/Kotari Sridhar Landscape.mp4";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
@@ -281,18 +282,19 @@ const MASTER_PROJECTS: RealEstateProject[] = [
   },
   {
     id: "shyam_residency",
-    name: "Shyam Residency",
+    name: "Guru Punvaanii Shyam Residency",
     category: "Residential Plots",
     status: "ONGOING",
     location: "Off Andrahalli, Magadi Road, Bengaluru",
     city: "Bengaluru",
     area: "Magadi Road",
-    propertyType: "Residential Plot",
-    tag: "Residential Plot Development",
-    totalAcres: "15 Acres",
-    totalUnits: "160 Plots",
+    propertyType: "Premium Plotted Enclave",
+    tag: "BDA Approved Plotted Sanctuary",
+    totalAcres: "7.5 Acres",
+    totalUnits: "115 Plots",
     experienceUrl: "/shyam_residency",
-    logoUrl: "https://shyam-residency-proximity.gurupunvaanii.com/ernika-logo.png"
+    isFeatured: true,
+    logoUrl: "/logo.avif"
   },
   {
     id: "exotica",
@@ -4312,6 +4314,471 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
   );
 }
 
+interface ShyamResidencyLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: ShyamResidencyLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: "https://shyam-residency-inventory.gurupunvaanii.com/" },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        {
+          id: "layout-approved",
+          label: "Approved Layout",
+          kind: "Document",
+          icon: Map,
+          src: "https://cdn.sanity.io/files/60n3tu0m/production/948d788e41c582d7b8a47860a28bb5282b3db895.jpg",
+        },
+        {
+          id: "layout-3d",
+          label: "3D Master Plan",
+          kind: "Document",
+          icon: Map,
+          src: "https://cdn.sanity.io/files/60n3tu0m/production/fdb9e2b836041abbb7a305bd7996fa6ef9c44386.jpg",
+        },
+      ],
+    },
+    {
+      id: "proximity",
+      label: "Location",
+      kind: "Dropdown",
+      icon: MapPin,
+      dropdownItems: [
+        { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: "https://shyam-residency-proximity.gurupunvaanii.com/" },
+        { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin },
+      ],
+    },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        {
+          id: "walkthrough-tour",
+          label: "Real Site Tour",
+          kind: "URL",
+          icon: Video,
+          src: "https://videotourl.com/videos/1788346020169-2ee00d13-a24f-477f-b2e8-24e647a877b1.mp4",
+        },
+      ],
+    },
+    { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+    {
+      id: "brochure",
+      label: "Brochure",
+      kind: "Document",
+      icon: Download,
+      src: "https://cdn.sanity.io/files/60n3tu0m/production/7d51c32e4b507e4bba94641f31dfc5264aa4519e.pdf",
+    },
+    {
+      id: "rera",
+      label: "RERA Certificate",
+      kind: "Document",
+      icon: ShieldCheck,
+      src: "https://cdn.sanity.io/files/60n3tu0m/production/e968dcb87b7009788637405a8d2cb24ca151133a.pdf",
+    },
+  ], []);
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 0) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 0) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const heroImageSrc =
+    sanityData?.galleryUploads?.[0]?.url ||
+    sanityData?.galleryUrls?.[0] ||
+    (typeof shyamResidencyHeroImg === "string" ? shyamResidencyHeroImg : (shyamResidencyHeroImg as any)?.default) ||
+    "/shyam-residency-hero.webp";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const projectLogo =
+    displayLogo ||
+    sanityData?.logoUrl;
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Guru Punvaanii Shyam Residency, Off Andrahalli, Magadi Road, Bengaluru");
+
+  const totalAcres = sanityData?.totalAcres || "7.5 Acres";
+  const totalUnits = sanityData?.totalUnits || "115 Plots";
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[190px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                {projectLogo && !projectLogo.includes("ernika-logo") ? (
+                  <img
+                    src={projectLogo}
+                    alt={sanityData?.name || "SHYAM RESIDENCY"}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                ) : (
+                  <span className="font-playfair text-base sm:text-lg font-black text-[#C26715] tracking-wide whitespace-nowrap">SHYAM RESIDENCY</span>
+                )}
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="flex items-center gap-2 mb-2 sm:mb-3 flex-wrap">
+              <span className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus">
+                BDA APPROVED PLOTTED ENCLAVE
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase bg-[#C26715]/10 text-[#C26715] border border-[#C26715]/25">
+                BDA & RERA APPROVED
+              </span>
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[32px] xl:text-[38px] 2xl:text-[42px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Step Into Tranquility at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">SHYAM RESIDENCY</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              Discover Guru Punvaanii Shyam Residency off Andrahalli, Magadi Road, Bengaluru—a 7.5-acre BDA-approved plotted sanctuary featuring 115 exclusive villa plots with wide RCC concrete roads, underground utilities, and lush landscaped parks in West Bengaluru.
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  Off Andrahalli, Magadi Road, Bengaluru.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore SHYAM RESIDENCY Website Button */}
+            <div className="mb-4 sm:mb-5">
+              <a
+                href="https://gurupunvaanii.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore SHYAM RESIDENCY on Official Guru Punvaanii Website"
+              >
+                <span>Explore SHYAM RESIDENCY</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalAcres}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalUnits}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Exclusive Villa Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    Magadi Road
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">West Bengaluru Corridor</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    BDA & RERA
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: GRAND STREET VIEW / AERIAL VIEW IMAGE CARD */}
+          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
+            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
+              <img
+                src={heroImageSrc}
+                alt="Guru Punvaanii Shyam Residency Grand Avenue"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              />
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED DOCK ON ALL SCREENS — DOES NOT SCROLL) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 backdrop-blur-xl shadow-[0_-4px_25px_rgba(0,0,0,0.08)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="relative flex items-center justify-between w-full">
+          {/* Left scroll button for mobile / overflow */}
+          {canScrollLeft && (
+            <button
+              onClick={handleScrollLeft}
+              className="absolute left-1 z-30 p-2 rounded-full bg-white/95 text-[#1C1917] shadow-lg border border-[#EBE4D8] hover:bg-white active:scale-95 transition-all md:hidden"
+              aria-label="Scroll navigation left"
+            >
+              <ChevronLeft className="size-4 text-[#C26715]" />
+            </button>
+          )}
+
+          {/* Center items container */}
+          <div
+            ref={landingScrollRef}
+            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scroll-smooth w-full px-3 sm:px-6 py-2.5 sm:py-3.5 md:justify-center"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon || LayoutGrid;
+              const hasDropdown = Boolean(item.dropdownItems && item.dropdownItems.length > 0);
+              const isOpen = openDropdownId === item.id;
+
+              return (
+                <div
+                  key={item.id}
+                  className="relative shrink-0"
+                  onMouseEnter={() => {
+                    if (hasDropdown && window.innerWidth >= 768) {
+                      openDropdown(item.id);
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (hasDropdown && window.innerWidth >= 768) {
+                      closeDropdown();
+                    }
+                  }}
+                >
+                  <button
+                    ref={(el) => (dropdownBtnRefs.current[item.id] = el)}
+                    onClick={() => {
+                      if (hasDropdown) {
+                        if (isOpen) {
+                          setOpenDropdownId(null);
+                        } else {
+                          openDropdown(item.id);
+                        }
+                      } else {
+                        setOpenDropdownId(null);
+                        onSelectTab(item.id);
+                      }
+                    }}
+                    className={cn(
+                      "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-[13px] font-bold tracking-tight whitespace-nowrap transition-all duration-200 cursor-pointer select-none",
+                      isOpen
+                        ? "bg-[#C26715] text-white shadow-md shadow-[#C26715]/25"
+                        : "text-[#57534E] hover:text-[#1C1917] hover:bg-white/80 active:scale-95"
+                    )}
+                  >
+                    <Icon className={cn("size-3.5 sm:size-4 shrink-0", isOpen ? "text-white" : "text-[#C26715]")} />
+                    <span>{item.label}</span>
+                    {hasDropdown && (
+                      <ChevronDown
+                        className={cn("size-3 transition-transform duration-200", isOpen && "rotate-180")}
+                      />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              onClick={handleScrollRight}
+              className="absolute right-1 z-30 p-2 rounded-full bg-white/95 text-[#1C1917] shadow-lg border border-[#EBE4D8] hover:bg-white active:scale-95 transition-all md:hidden"
+              aria-label="Scroll navigation right"
+            >
+              <ChevronRight className="size-4 text-[#C26715]" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Floating portal dropdown menu */}
+      {openDropdownId && dropdownPos && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: `${dropdownPos.bottom}px`,
+            left: `${dropdownPos.left}px`,
+            zIndex: 9999,
+          }}
+          className="w-60 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#EBE4D8] shadow-[0_16px_40px_-8px_rgba(0,0,0,0.18)] p-1.5 animate-in fade-in zoom-in-95 duration-150"
+          onMouseEnter={() => {
+            if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+          }}
+          onMouseLeave={closeDropdown}
+        >
+          {navItems
+            .find((it) => it.id === openDropdownId)
+            ?.dropdownItems?.map((sub) => {
+              const SubIcon = sub.icon || LayoutGrid;
+              return (
+                <button
+                  key={sub.id}
+                  onClick={() => {
+                    setOpenDropdownId(null);
+                    onSelectTab(sub.id);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-bold text-[#44403C] hover:text-[#C26715] hover:bg-[#FAF7F2] transition-colors text-left cursor-pointer"
+                >
+                  <SubIcon className="size-3.5 text-[#C26715] shrink-0" />
+                  <span className="truncate">{sub.label}</span>
+                </button>
+              );
+            })}
+        </div>
+      )}
+
+    </div>
+  );
+}
+
 
 
 interface ErnikaLandingShowcaseProps {
@@ -5327,6 +5794,43 @@ function EkaBottomNavDock({ activeId, onSelectTab, dynamicItems, targetId }: Eka
         { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
       ];
     }
+    if (targetId?.toLowerCase() === "shyam_residency" || targetId?.toLowerCase() === "shyam-residency") {
+      return [
+        { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: "https://shyam-residency-inventory.gurupunvaanii.com/" },
+        {
+          id: "layout",
+          label: "Layout",
+          kind: "Dropdown",
+          icon: Layers,
+          dropdownItems: [
+            { id: "layout-approved", label: "Approved Layout", kind: "Document", icon: Map, src: "https://cdn.sanity.io/files/60n3tu0m/production/948d788e41c582d7b8a47860a28bb5282b3db895.jpg" },
+            { id: "layout-3d", label: "3D Master Plan", kind: "Document", icon: Map, src: "https://cdn.sanity.io/files/60n3tu0m/production/fdb9e2b836041abbb7a305bd7996fa6ef9c44386.jpg" },
+          ],
+        },
+        {
+          id: "proximity",
+          label: "Location",
+          kind: "Dropdown",
+          icon: MapPin,
+          dropdownItems: [
+            { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: "https://shyam-residency-proximity.gurupunvaanii.com/" },
+            { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin },
+          ],
+        },
+        {
+          id: "walkthrough",
+          label: "Virtual Explore",
+          kind: "Dropdown",
+          icon: Video,
+          dropdownItems: [
+            { id: "walkthrough-tour", label: "Real Site Tour", kind: "URL", icon: Video, src: "https://videotourl.com/videos/1788346020169-2ee00d13-a24f-477f-b2e8-24e647a877b1.mp4" },
+          ],
+        },
+        { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+        { id: "brochure", label: "Brochure", kind: "Document", icon: Download, src: "https://cdn.sanity.io/files/60n3tu0m/production/7d51c32e4b507e4bba94641f31dfc5264aa4519e.pdf" },
+        { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck, src: "https://cdn.sanity.io/files/60n3tu0m/production/e968dcb87b7009788637405a8d2cb24ca151133a.pdf" },
+      ];
+    }
     if (targetId?.toLowerCase() === "ernika") {
       return [
         { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
@@ -5428,6 +5932,43 @@ function EkaBottomNavDock({ activeId, onSelectTab, dynamicItems, targetId }: Eka
         { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
         { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
         { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+      ];
+    }
+    if (targetId?.toLowerCase() === "shyam_residency" || targetId?.toLowerCase() === "shyam-residency") {
+      return [
+        { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: "https://shyam-residency-inventory.gurupunvaanii.com/" },
+        {
+          id: "layout",
+          label: "Layout",
+          kind: "Dropdown",
+          icon: Layers,
+          dropdownItems: [
+            { id: "layout-approved", label: "Approved Layout", kind: "Document", icon: Map, src: "https://cdn.sanity.io/files/60n3tu0m/production/948d788e41c582d7b8a47860a28bb5282b3db895.jpg" },
+            { id: "layout-3d", label: "3D Master Plan", kind: "Document", icon: Map, src: "https://cdn.sanity.io/files/60n3tu0m/production/fdb9e2b836041abbb7a305bd7996fa6ef9c44386.jpg" },
+          ],
+        },
+        {
+          id: "proximity",
+          label: "Location",
+          kind: "Dropdown",
+          icon: MapPin,
+          dropdownItems: [
+            { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: "https://shyam-residency-proximity.gurupunvaanii.com/" },
+            { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin },
+          ],
+        },
+        {
+          id: "walkthrough",
+          label: "Virtual Explore",
+          kind: "Dropdown",
+          icon: Video,
+          dropdownItems: [
+            { id: "walkthrough-tour", label: "Real Site Tour", kind: "URL", icon: Video, src: "https://videotourl.com/videos/1788346020169-2ee00d13-a24f-477f-b2e8-24e647a877b1.mp4" },
+          ],
+        },
+        { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+        { id: "brochure", label: "Brochure", kind: "Document", icon: Download, src: "https://cdn.sanity.io/files/60n3tu0m/production/7d51c32e4b507e4bba94641f31dfc5264aa4519e.pdf" },
+        { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck, src: "https://cdn.sanity.io/files/60n3tu0m/production/e968dcb87b7009788637405a8d2cb24ca151133a.pdf" },
       ];
     }
     return [
@@ -5785,8 +6326,9 @@ function EkaMobileNavDrawer({
   const isErnika = targetId?.toLowerCase() === "ernika";
   const isEureka = targetId?.toLowerCase() === "eureka";
   const isElegance = targetId?.toLowerCase() === "elegance";
-  const projectName = sanityData?.name || (isElegance ? "Guru Punvaanii Elegance" : isExotica ? "Guru Punvaanii Exotica" : isErnika ? "Guru Punvaanii Ernika" : isEureka ? "Guru Punvaanii Eureka" : "Guru Punvaanii EKA");
-  const shortName = isElegance ? "ELEGANCE" : isExotica ? "EXOTICA" : isErnika ? "ERNIKA" : isEureka ? "EUREKA" : "EKA";
+  const isShyam = targetId?.toLowerCase() === "shyam_residency" || targetId?.toLowerCase() === "shyam-residency";
+  const projectName = sanityData?.name || (isShyam ? "Guru Punvaanii Shyam Residency" : isElegance ? "Guru Punvaanii Elegance" : isExotica ? "Guru Punvaanii Exotica" : isErnika ? "Guru Punvaanii Ernika" : isEureka ? "Guru Punvaanii Eureka" : "Guru Punvaanii EKA");
+  const shortName = isShyam ? "SHYAM RESIDENCY" : isElegance ? "ELEGANCE" : isExotica ? "EXOTICA" : isErnika ? "ERNIKA" : isEureka ? "EUREKA" : "EKA";
 
   const fallbackNavItems: Item[] = useMemo(
     () => {
@@ -6224,6 +6766,8 @@ function IndexComponentInner() {
     targetId.toLowerCase() === "eka" ||
     targetId.toLowerCase() === "exotica" ||
     targetId.toLowerCase() === "elegance" ||
+    targetId.toLowerCase() === "shyam_residency" ||
+    targetId.toLowerCase() === "shyam-residency" ||
     targetId.toLowerCase() === "ernika" ||
     targetId.toLowerCase() === "eureka";
   const [open, setOpen] = useState(isShowcaseProject ? false : true);
@@ -6393,6 +6937,10 @@ function IndexComponentInner() {
   if (targetId.toLowerCase() === "elegance" && !sanityData?.logoUrl) {
     const eleganceDef = MASTER_PROJECTS.find((p) => p.id === "elegance");
     if (eleganceDef?.logoUrl) displayLogo = eleganceDef.logoUrl;
+  }
+  if ((targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency") && !sanityData?.logoUrl) {
+    const shyamDef = MASTER_PROJECTS.find((p) => p.id === "shyam_residency");
+    if (shyamDef?.logoUrl) displayLogo = shyamDef.logoUrl;
   }
 
   useEffect(() => {
@@ -6646,6 +7194,31 @@ function IndexComponentInner() {
           kind: "URL",
           icon: LayoutGrid,
           src: sanityData?.inventoryUrl || "https://inventory.gurupunvaanii.com/elegance",
+        });
+      }
+      return items;
+    };
+
+    const enhanceShyamItems = (baseItems: Item[]): Item[] => {
+      const isShyam = targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency";
+      if (!isShyam) return baseItems;
+      let items = [...baseItems];
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "https://shyam-residency-inventory.gurupunvaanii.com/",
         });
       }
       return items;
@@ -7191,6 +7764,7 @@ function IndexComponentInner() {
       if (targetId.toLowerCase() === "eka") return enhanceEkaItems([]);
       if (targetId.toLowerCase() === "exotica") return enhanceExoticaItems([]);
       if (targetId.toLowerCase() === "elegance") return enhanceEleganceItems([]);
+      if (targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency") return enhanceShyamItems([]);
       if (targetId.toLowerCase() === "ernika") return enhanceErnikaItems([]);
       if (targetId.toLowerCase() === "eureka") return enhanceEurekaItems([]);
       return [{
@@ -7205,6 +7779,7 @@ function IndexComponentInner() {
     let enhanced = enhanceEkaItems(validItems);
     enhanced = enhanceExoticaItems(enhanced);
     enhanced = enhanceEleganceItems(enhanced);
+    enhanced = enhanceShyamItems(enhanced);
     enhanced = enhanceErnikaItems(enhanced);
     enhanced = enhanceEurekaItems(enhanced);
     return enhanced;
@@ -7739,6 +8314,13 @@ function IndexComponentInner() {
               />
             ) : targetId.toLowerCase() === "eureka" ? (
               <EurekaLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
+            ) : (targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency") ? (
+              <ShyamResidencyLandingShowcase
                 onSelectTab={handleTabSelect}
                 sanityData={sanityData}
                 displayLogo={displayLogo}

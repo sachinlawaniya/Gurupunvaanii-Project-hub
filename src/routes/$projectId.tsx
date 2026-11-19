@@ -39,10 +39,16 @@ const PROJECT_META: Record<string, ProjectMetaInfo> = {
     image: "https://projects.gurupunvaanii.com/eureka-preview.jpg",
   },
   shyam_residency: {
-    title: "Guru Punvaanii Shyam Residency — Project Experience Center",
+    title: "Guru Punvaanii Shyam Residency — BDA Approved Plotted Sanctuary",
     description:
-      "Explore Guru Punvaanii Shyam Residency: premium villa plots, live layout availability, master plan and brochures.",
-    image: "https://projects.gurupunvaanii.com/og-preview.png",
+      "A 7.5-acre BDA-approved plotted enclave off Andrahalli, Magadi Road, Bengaluru featuring 115 exclusive villa plots with wide RCC concrete roads.",
+    image: "https://projects.gurupunvaanii.com/shyam-residency-preview.jpg",
+  },
+  "shyam-residency": {
+    title: "Guru Punvaanii Shyam Residency — BDA Approved Plotted Sanctuary",
+    description:
+      "A 7.5-acre BDA-approved plotted enclave off Andrahalli, Magadi Road, Bengaluru featuring 115 exclusive villa plots with wide RCC concrete roads.",
+    image: "https://projects.gurupunvaanii.com/shyam-residency-preview.jpg",
   },
   ekansh: {
     title: "Guru Punvaanii Ekansh — Project Experience Center",
