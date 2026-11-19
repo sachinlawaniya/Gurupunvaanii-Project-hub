@@ -5059,8 +5059,8 @@ function EtashLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIte
             </div>
 
             {/* Headline — Playfair Display (Primary Heading) */}
-            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[32px] xl:text-[38px] 2xl:text-[42px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Step Into Island Living at"}<br />
+            <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Island Living at"}<br />
               {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">ETASHA</span></>}
             </h1>
 
@@ -5531,8 +5531,8 @@ function EkanshLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
             </div>
 
             {/* Headline — Playfair Display (Primary Heading) */}
-            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[32px] xl:text-[38px] 2xl:text-[42px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Embrace Heritage & Serenity at"}<br />
+            <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Heritage Living at"}<br />
               {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">EKANSH</span></>}
             </h1>
 
@@ -6003,9 +6003,9 @@ function SpnLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems
             </div>
 
             {/* Headline — Playfair Display (Primary Heading) */}
-            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[32px] xl:text-[38px] 2xl:text-[42px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Discover Peaceful Plotted Living at"}<br />
-              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">SPN ENCLAVE</span></>}
+            <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Peaceful Living at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">SPN</span></>}
             </h1>
 
             {/* Subtitle — Roboto (Body Text) */}
