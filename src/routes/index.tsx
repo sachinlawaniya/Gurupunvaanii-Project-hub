@@ -4587,8 +4587,8 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
 
             {/* Headline — Playfair Display (Primary Heading) */}
             <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Tranquil Plotted Living at"}<br />
-              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">SHYAM RESIDENCY</span></>}
+              {sanityData?.headingLine1 || "Discover Ready-to-Register Premium Plots at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">Shyam Residency.</span></>}
             </h1>
 
             {/* Subtitle — Roboto (Body Text) */}
@@ -5060,8 +5060,8 @@ function EtashLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIte
 
             {/* Headline — Playfair Display (Primary Heading) */}
             <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Luxury Island Living at"}<br />
-              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">ETASHA</span></>}
+              {sanityData?.headingLine1 || "World of Serenity Awaits at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">Etasha</span></>}
             </h1>
 
             {/* Subtitle — Roboto (Body Text) */}
@@ -5532,8 +5532,8 @@ function EkanshLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
 
             {/* Headline — Playfair Display (Primary Heading) */}
             <h1 className="font-playfair text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] 2xl:text-[36px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Royal Heritage Living at"}<br />
-              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">EKANSH</span></>}
+              {sanityData?.headingLine1 || "Discover Your Own Universe at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">Ekansh</span></>}
             </h1>
 
             {/* Subtitle — Roboto (Body Text) */}
