@@ -1,4 +1,4 @@
-﻿import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback, useRef, Fragment } from "react";
 import {
@@ -75,6 +75,7 @@ import entranceArchImg from "@/assets/gallery/AArch.jpeg";
 import ekaEntranceArchImg from "@/assets/gallery/eka-entrance-arch-official.webp";
 import exoticaEntranceGateImg from "@/assets/gallery/exotica-entrance-gate.jpg";
 import eleganceVillaImg from "@/assets/elegance-villa.webp";
+import eleganceEntranceArchNightImg from "@/assets/elegance-entrance-arch-night.webp";
 import ekaHeroBgImg from "@/assets/eka-hero-bg.jpg";
 import kotariTestimonialMp4 from "@/assets/ernika_testimonial/Kotari Sridhar Landscape.mp4";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
@@ -3969,10 +3970,16 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
     };
   }, [openDropdownId]);
 
+  const entranceArchNight = sanityData?.galleryUploads?.find((g: any) =>
+    g?.title?.toLowerCase().includes("entrance") ||
+    g?.filename?.toLowerCase().includes("entrance") ||
+    g?.title?.toLowerCase().includes("night")
+  )?.url;
+
   const heroImageSrc =
-    (typeof eleganceVillaImg === "string" ? eleganceVillaImg : (eleganceVillaImg as any)?.default) ||
-    sanityData?.galleryUrls?.[0] ||
-    "/elegance-villa.webp";
+    entranceArchNight ||
+    (typeof eleganceEntranceArchNightImg === "string" ? eleganceEntranceArchNightImg : (eleganceEntranceArchNightImg as any)?.default) ||
+    "/elegance-entrance-arch-night.webp";
 
   const heroBgSrc =
     (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
@@ -4120,12 +4127,12 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
             </div>
           </div>
 
-          {/* RIGHT COLUMN: LUXURY MODERN VILLA IMAGE CARD */}
+          {/* RIGHT COLUMN: GRAND ENTRANCE ARCH NIGHT VIEW IMAGE CARD */}
           <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
+            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#1a1715] group">
               <img
                 src={heroImageSrc}
-                alt="Guru Punvaanii Elegance Modern Luxury Villa"
+                alt="Guru Punvaanii Elegance Grand Entrance Arch Night View"
                 className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
               />
             </div>
