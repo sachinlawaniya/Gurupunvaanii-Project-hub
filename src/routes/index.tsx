@@ -78,6 +78,11 @@ import eleganceVillaImg from "@/assets/elegance-villa.webp";
 import eleganceEntranceArchNightImg from "@/assets/elegance-entrance-arch-night.webp";
 import shyamResidencyHeroImg from "@/assets/shyam-residency-hero.webp";
 import shyamResidencyLogoPng from "@/assets/shyam-residency-logo.png";
+import etashLogoPng from "@/assets/etash-logo.png";
+import spnLogoPng from "@/assets/spn-logo.png";
+import etashHeroWebp from "@/assets/etash-hero.webp";
+import ekanshHeroWebp from "@/assets/ekansh-hero.webp";
+import spnHeroJpg from "@/assets/spn-hero.jpg";
 import ekaHeroBgImg from "@/assets/eka-hero-bg.jpg";
 import kotariTestimonialMp4 from "@/assets/ernika_testimonial/Kotari Sridhar Landscape.mp4";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
@@ -313,34 +318,52 @@ const MASTER_PROJECTS: RealEstateProject[] = [
     logoUrl: exoticaLogoPng,
   },
   {
-    id: "ekansh",
-    name: "Ekansh",
+    id: "etash",
+    name: "Guru Punvaanii Etasha",
     category: "Residential Plots",
     status: "ONGOING",
-    location: "Mysuru",
+    location: "Sondekoppa, Tumkur Road, Bengaluru",
+    city: "Bengaluru",
+    area: "Tumkur Road",
+    propertyType: "Residential Plot",
+    tag: "Island-Themed Plotted Layout",
+    totalAcres: "13.5 Acres",
+    totalUnits: "191 Plots",
+    experienceUrl: "/etash",
+    isFeatured: true,
+    logoUrl: "/etash-logo.png"
+  },
+  {
+    id: "ekansh",
+    name: "Guru Punvaanii Ekansh",
+    category: "Residential Plots",
+    status: "ONGOING",
+    location: "Off Hunsur Road, near Yelawala, Mysuru",
     city: "Mysuru",
     area: "Mysuru",
     propertyType: "Residential Plot",
-    tag: "Residential Plot Development",
+    tag: "MDA Approved Plotted Enclave",
     totalAcres: "5 Acres",
     totalUnits: "79 Plots",
     experienceUrl: "/ekansh",
-    logoUrl: ekanshLogoPng,
+    isFeatured: true,
+    logoUrl: "/ekansh-logo.png",
   },
   {
     id: "spn",
-    name: "SPN",
+    name: "Guru Punvaanii SPN",
     category: "Residential Plots",
     status: "ONGOING",
-    location: "Spn, kolar",
+    location: "Sankeshwar Padmavathi Nagar, Mulbagal, Kolar (NH-75)",
     city: "Kolar",
     area: "Mulbagal (Kolar)",
     propertyType: "Residential Plot",
-    tag: "Residential Plot Development",
+    tag: "RERA Approved Highway Township",
     totalAcres: "14.5 Acres",
     totalUnits: "165 Plots",
     experienceUrl: "/spn",
-    logoUrl: "",
+    isFeatured: true,
+    logoUrl: "/spn-logo.png",
   },
 ];
 
@@ -4793,6 +4816,1422 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
 
 
 
+
+interface EtashLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function EtashLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: EtashLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: "https://gurupunvaanii.com/our-projects/residential/etasha/" },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        {
+          id: "layout-approved",
+          label: "Approved Master Plan",
+          kind: "Document",
+          icon: Map,
+          src: "https://gurupunvaanii.com/wp-content/uploads/2026/09/etasha-Aerial-drone-scaled.webp",
+        },
+      ],
+    },
+    {
+      id: "proximity",
+      label: "Location",
+      kind: "Dropdown",
+      icon: MapPin,
+      dropdownItems: [
+        { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: "https://gurupunvaanii.com/our-projects/residential/etasha/" },
+        { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin },
+      ],
+    },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        {
+          id: "walkthrough-tour",
+          label: "Aerial View",
+          kind: "URL",
+          icon: Video,
+          src: "https://gurupunvaanii.com/our-projects/residential/etasha/",
+        },
+      ],
+    },
+    { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+    {
+      id: "brochure",
+      label: "Brochure",
+      kind: "Document",
+      icon: Download,
+      src: "https://gurupunvaanii.com/our-projects/residential/etasha/",
+    },
+    {
+      id: "rera",
+      label: "RERA Certificate",
+      kind: "Document",
+      icon: ShieldCheck,
+      src: "https://gurupunvaanii.com/our-projects/residential/etasha/",
+    },
+  ], []);
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 0) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 0) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const heroImageSrc =
+    sanityData?.galleryUploads?.[0]?.url ||
+    sanityData?.galleryUrls?.[0] ||
+    (typeof etashHeroWebp === "string" ? etashHeroWebp : (etashHeroWebp as any)?.default) ||
+    "/etash-hero.webp";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const projectLogo =
+    (displayLogo && !String(displayLogo).includes("ernika-logo") ? displayLogo : null) ||
+    (sanityData?.logoUrl && !String(sanityData.logoUrl).includes("ernika-logo") ? sanityData.logoUrl : null) ||
+    etashLogoPng ||
+    "/etash-logo.png";
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Guru Punvaanii Etasha, Sondekoppa, Tumkur Road, Bengaluru");
+
+  const totalAcres = sanityData?.totalAcres || "13.5 Acres";
+  const totalUnits = sanityData?.totalUnits || "191 Plots";
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[190px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                <img
+                  src={projectLogo}
+                  alt={sanityData?.name || "ETASHA"}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="flex items-center gap-2 mb-2 sm:mb-3 flex-wrap">
+              <span className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus">
+                AN ISLAND-THEMED PLOTTED RETREAT
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase bg-[#C26715]/10 text-[#C26715] border border-[#C26715]/25">
+                BMRDA & RERA APPROVED
+              </span>
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[32px] xl:text-[38px] 2xl:text-[42px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Step Into Island Living at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">ETASHA</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              Discover Guru Punvaanii Etasha in Sondekoppa, Tumkur Road, Bengaluru—a 13.5-acre island-themed plotted sanctuary featuring 191 premium villa plots with wide concrete roads, landscaped gardens, and excellent connectivity to Nelamangala and Peenya Industrial Hub.
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  Sondekoppa, Tumkur Road, Bengaluru.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore ETASHA Website Button */}
+            <div className="mb-4 sm:mb-5">
+              <a
+                href="https://gurupunvaanii.com/our-projects/residential/etasha/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore ETASHA on Official Guru Punvaanii Website"
+              >
+                <span>Explore ETASHA</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalAcres}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalUnits}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Island-Themed Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    Tumkur Road
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Bengaluru Growth Hub</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    BMRDA & RERA
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: GRAND ENTRANCE / DRONE VIEW IMAGE CARD */}
+          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
+            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
+              <img
+                src={heroImageSrc}
+                alt="Guru Punvaanii Etasha Grand Avenue"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              />
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED DOCK ON ALL SCREENS — DOES NOT SCROLL) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#E5DFD3] bg-[#FAF7F2]/95 backdrop-blur-md shrink-0">
+        <div className="relative flex items-center w-full">
+          {/* Scroll indicators for small screens */}
+          {canScrollLeft && (
+            <button
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2.5 sm:p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+                            <div className="flex flex-col gap-1">
+                              {item.dropdownItems?.map((sub) => {
+                                const SubIcon = sub.icon || resolveItemIcon(sub.id, sub.label, sub.kind);
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(sub.id);
+                                    }}
+                                    className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-[#FAF7F2] hover:text-[#C26715] text-[#57534E] text-left transition-colors font-medium cursor-pointer"
+                                  >
+                                    <SubIcon className="size-3.5 text-[#C26715] shrink-0" />
+                                    <span>{sub.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenDropdownId(null);
+                          onSelectTab(item.id);
+                        }}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+
+
+interface EkanshLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function EkanshLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: EkanshLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: "https://gurupunvaanii.com/our-projects/residential/ekansh-plots-for-sale-in-mysore/" },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        {
+          id: "layout-approved",
+          label: "Approved Master Plan",
+          kind: "Document",
+          icon: Map,
+          src: "https://gurupunvaanii.com/wp-content/uploads/2026/08/Road-18M_15_11zon.webp",
+        },
+      ],
+    },
+    {
+      id: "proximity",
+      label: "Location",
+      kind: "Dropdown",
+      icon: MapPin,
+      dropdownItems: [
+        { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: "https://gurupunvaanii.com/our-projects/residential/ekansh-plots-for-sale-in-mysore/" },
+        { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin },
+      ],
+    },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        {
+          id: "walkthrough-tour",
+          label: "Virtual Tour",
+          kind: "URL",
+          icon: Video,
+          src: "https://gurupunvaanii.com/our-projects/residential/ekansh-plots-for-sale-in-mysore/",
+        },
+      ],
+    },
+    { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+    {
+      id: "brochure",
+      label: "Brochure",
+      kind: "Document",
+      icon: Download,
+      src: "https://gurupunvaanii.com/our-projects/residential/ekansh-plots-for-sale-in-mysore/",
+    },
+    {
+      id: "rera",
+      label: "RERA Certificate",
+      kind: "Document",
+      icon: ShieldCheck,
+      src: "https://gurupunvaanii.com/our-projects/residential/ekansh-plots-for-sale-in-mysore/",
+    },
+  ], []);
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 0) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 0) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const heroImageSrc =
+    sanityData?.galleryUploads?.[0]?.url ||
+    sanityData?.galleryUrls?.[0] ||
+    (typeof ekanshHeroWebp === "string" ? ekanshHeroWebp : (ekanshHeroWebp as any)?.default) ||
+    "/ekansh-hero.webp";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const projectLogo =
+    (displayLogo && !String(displayLogo).includes("ernika-logo") ? displayLogo : null) ||
+    (sanityData?.logoUrl && !String(sanityData.logoUrl).includes("ernika-logo") ? sanityData.logoUrl : null) ||
+    ekanshLogoPng ||
+    "/ekansh-logo.png";
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Guru Punvaanii Ekansh, Off Hunsur Road, near Yelawala, Mysuru");
+
+  const totalAcres = sanityData?.totalAcres || "5 Acres";
+  const totalUnits = sanityData?.totalUnits || "79 Plots";
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[190px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                <img
+                  src={projectLogo}
+                  alt={sanityData?.name || "EKANSH"}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="flex items-center gap-2 mb-2 sm:mb-3 flex-wrap">
+              <span className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus">
+                MDA & RERA APPROVED PLOTTED ENCLAVE
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase bg-[#C26715]/10 text-[#C26715] border border-[#C26715]/25">
+                MDA & RERA APPROVED
+              </span>
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[32px] xl:text-[38px] 2xl:text-[42px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Embrace Heritage & Serenity at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">EKANSH</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              Discover Guru Punvaanii Ekansh in Mysuru—a 5-acre MDA-approved plotted enclave featuring 79 premium villa plots with wide 18M & 9M tree-lined roads, pickleball court, senior citizen parks, and underground utilities off Hunsur Road.
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  Off Hunsur Road, near Yelawala, Mysuru.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore EKANSH Website Button */}
+            <div className="mb-4 sm:mb-5">
+              <a
+                href="https://gurupunvaanii.com/our-projects/residential/ekansh-plots-for-sale-in-mysore/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore EKANSH on Official Guru Punvaanii Website"
+              >
+                <span>Explore EKANSH</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalAcres}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalUnits}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Premium Villa Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    Hunsur Road
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Mysuru Growth Hub</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    MDA & RERA
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: GRAND ENTRANCE GATE IMAGE CARD */}
+          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
+            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
+              <img
+                src={heroImageSrc}
+                alt="Guru Punvaanii Ekansh Grand Entrance"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              />
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED DOCK ON ALL SCREENS — DOES NOT SCROLL) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#E5DFD3] bg-[#FAF7F2]/95 backdrop-blur-md shrink-0">
+        <div className="relative flex items-center w-full">
+          {/* Scroll indicators for small screens */}
+          {canScrollLeft && (
+            <button
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2.5 sm:p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+                            <div className="flex flex-col gap-1">
+                              {item.dropdownItems?.map((sub) => {
+                                const SubIcon = sub.icon || resolveItemIcon(sub.id, sub.label, sub.kind);
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(sub.id);
+                                    }}
+                                    className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-[#FAF7F2] hover:text-[#C26715] text-[#57534E] text-left transition-colors font-medium cursor-pointer"
+                                  >
+                                    <SubIcon className="size-3.5 text-[#C26715] shrink-0" />
+                                    <span>{sub.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenDropdownId(null);
+                          onSelectTab(item.id);
+                        }}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+
+
+interface SpnLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function SpnLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: SpnLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: "https://gurupunvaanii.com/our-projects/residential/sankeshwar-padmavathi-nagar-plots-in-kolar/" },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        {
+          id: "layout-approved",
+          label: "Approved Master Plan",
+          kind: "Document",
+          icon: Map,
+          src: "https://gurupunvaanii.com/wp-content/uploads/2026/07/IMG-20240103-WA0026.jpg",
+        },
+      ],
+    },
+    {
+      id: "proximity",
+      label: "Location",
+      kind: "Dropdown",
+      icon: MapPin,
+      dropdownItems: [
+        { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: "https://gurupunvaanii.com/our-projects/residential/sankeshwar-padmavathi-nagar-plots-in-kolar/" },
+        { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin },
+      ],
+    },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        {
+          id: "walkthrough-tour",
+          label: "Site Video Tour",
+          kind: "URL",
+          icon: Video,
+          src: "https://gurupunvaanii.com/our-projects/residential/sankeshwar-padmavathi-nagar-plots-in-kolar/",
+        },
+      ],
+    },
+    { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon },
+    {
+      id: "brochure",
+      label: "Brochure",
+      kind: "Document",
+      icon: Download,
+      src: "https://gurupunvaanii.com/our-projects/residential/sankeshwar-padmavathi-nagar-plots-in-kolar/",
+    },
+    {
+      id: "rera",
+      label: "RERA Certificate",
+      kind: "Document",
+      icon: ShieldCheck,
+      src: "https://gurupunvaanii.com/our-projects/residential/sankeshwar-padmavathi-nagar-plots-in-kolar/",
+    },
+  ], []);
+
+  const navItems = useMemo(() => {
+    if (dynamicItems && dynamicItems.length > 0) {
+      const filtered = dynamicItems.filter((it) => it.id !== "landing");
+      if (filtered.length > 0) return filtered;
+    }
+    return fallbackNavItems;
+  }, [dynamicItems, fallbackNavItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const heroImageSrc =
+    sanityData?.galleryUploads?.[0]?.url ||
+    sanityData?.galleryUrls?.[0] ||
+    (typeof spnHeroJpg === "string" ? spnHeroJpg : (spnHeroJpg as any)?.default) ||
+    "/spn-hero.jpg";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const projectLogo =
+    (displayLogo && !String(displayLogo).includes("ernika-logo") ? displayLogo : null) ||
+    (sanityData?.logoUrl && !String(sanityData.logoUrl).includes("ernika-logo") ? sanityData.logoUrl : null) ||
+    spnLogoPng ||
+    "/spn-logo.png";
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Guru Punvaanii Sankeshwar Padmavathi Nagar, Mulbagal, Kolar");
+
+  const totalAcres = sanityData?.totalAcres || "14.5 Acres";
+  const totalUnits = sanityData?.totalUnits || "165 Plots";
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[190px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                <img
+                  src={projectLogo}
+                  alt={sanityData?.name || "SPN"}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="flex items-center gap-2 mb-2 sm:mb-3 flex-wrap">
+              <span className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus">
+                RERA-APPROVED TOWNSHIP ON NH-75
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase bg-[#C26715]/10 text-[#C26715] border border-[#C26715]/25">
+                RERA APPROVED
+              </span>
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[32px] xl:text-[38px] 2xl:text-[42px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Discover Peaceful Plotted Living at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">SPN ENCLAVE</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              Experience Sankeshwar Padmavathi Nagar by Guru Punvaanii on NH-75, Mulbagal, Kolar—a 14.5-acre RERA-approved plotted sanctuary with 165 exclusive residential plots, landscaped yoga gardens, children's park, and round-the-clock modern infrastructure.
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  NH-75, Mulbagal, Kolar, Karnataka.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore SPN Website Button */}
+            <div className="mb-4 sm:mb-5">
+              <a
+                href="https://gurupunvaanii.com/our-projects/residential/sankeshwar-padmavathi-nagar-plots-in-kolar/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore SPN on Official Guru Punvaanii Website"
+              >
+                <span>Explore SPN</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalAcres}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalUnits}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Residential Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    NH-75 Highway
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Mulbagal Corridor</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    RERA Approved
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: GRAND ENTRANCE / HIGHWAY VIEW IMAGE CARD */}
+          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
+            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
+              <img
+                src={heroImageSrc}
+                alt="Guru Punvaanii SPN Grand Avenue"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              />
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED DOCK ON ALL SCREENS — DOES NOT SCROLL) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#E5DFD3] bg-[#FAF7F2]/95 backdrop-blur-md shrink-0">
+        <div className="relative flex items-center w-full">
+          {/* Scroll indicators for small screens */}
+          {canScrollLeft && (
+            <button
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2.5 sm:p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+                            <div className="flex flex-col gap-1">
+                              {item.dropdownItems?.map((sub) => {
+                                const SubIcon = sub.icon || resolveItemIcon(sub.id, sub.label, sub.kind);
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(sub.id);
+                                    }}
+                                    className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-[#FAF7F2] hover:text-[#C26715] text-[#57534E] text-left transition-colors font-medium cursor-pointer"
+                                  >
+                                    <SubIcon className="size-3.5 text-[#C26715] shrink-0" />
+                                    <span>{sub.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenDropdownId(null);
+                          onSelectTab(item.id);
+                        }}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+
 interface ErnikaLandingShowcaseProps {
   onSelectTab: (tabId: string) => void;
   sanityData?: any;
@@ -6339,8 +7778,31 @@ function EkaMobileNavDrawer({
   const isEureka = targetId?.toLowerCase() === "eureka";
   const isElegance = targetId?.toLowerCase() === "elegance";
   const isShyam = targetId?.toLowerCase() === "shyam_residency" || targetId?.toLowerCase() === "shyam-residency";
-  const projectName = sanityData?.name || (isShyam ? "Guru Punvaanii Shyam Residency" : isElegance ? "Guru Punvaanii Elegance" : isExotica ? "Guru Punvaanii Exotica" : isErnika ? "Guru Punvaanii Ernika" : isEureka ? "Guru Punvaanii Eureka" : "Guru Punvaanii EKA");
-  const shortName = isShyam ? "SHYAM RESIDENCY" : isElegance ? "ELEGANCE" : isExotica ? "EXOTICA" : isErnika ? "ERNIKA" : isEureka ? "EUREKA" : "EKA";
+  const isEtash = targetId?.toLowerCase() === "etash" || targetId?.toLowerCase() === "etasha";
+  const isEkansh = targetId?.toLowerCase() === "ekansh";
+  const isSpn = targetId?.toLowerCase() === "spn";
+  const projectName = sanityData?.name || (
+    isEtash ? "Guru Punvaanii Etasha" :
+    isEkansh ? "Guru Punvaanii Ekansh" :
+    isSpn ? "Guru Punvaanii SPN" :
+    isShyam ? "Guru Punvaanii Shyam Residency" :
+    isElegance ? "Guru Punvaanii Elegance" :
+    isExotica ? "Guru Punvaanii Exotica" :
+    isErnika ? "Guru Punvaanii Ernika" :
+    isEureka ? "Guru Punvaanii Eureka" :
+    "Guru Punvaanii EKA"
+  );
+  const shortName = (
+    isEtash ? "ETASHA" :
+    isEkansh ? "EKANSH" :
+    isSpn ? "SPN" :
+    isShyam ? "SHYAM RESIDENCY" :
+    isElegance ? "ELEGANCE" :
+    isExotica ? "EXOTICA" :
+    isErnika ? "ERNIKA" :
+    isEureka ? "EUREKA" :
+    "EKA"
+  );
 
   const fallbackNavItems: Item[] = useMemo(
     () => {
@@ -6781,7 +8243,11 @@ function IndexComponentInner() {
     targetId.toLowerCase() === "shyam_residency" ||
     targetId.toLowerCase() === "shyam-residency" ||
     targetId.toLowerCase() === "ernika" ||
-    targetId.toLowerCase() === "eureka";
+    targetId.toLowerCase() === "eureka" ||
+    targetId.toLowerCase() === "etash" ||
+    targetId.toLowerCase() === "etasha" ||
+    targetId.toLowerCase() === "ekansh" ||
+    targetId.toLowerCase() === "spn";
   const [open, setOpen] = useState(isShowcaseProject ? false : true);
   const [sanityData, setSanityData] = useState<any>(null);
 
@@ -6955,6 +8421,21 @@ function IndexComponentInner() {
       displayLogo = shyamResidencyLogoPng;
     }
   }
+  if (targetId.toLowerCase() === "etash" || targetId.toLowerCase() === "etasha") {
+    if (!sanityData?.logoUrl || String(sanityData.logoUrl).includes("ernika-logo")) {
+      displayLogo = etashLogoPng;
+    }
+  }
+  if (targetId.toLowerCase() === "ekansh") {
+    if (!sanityData?.logoUrl || String(sanityData.logoUrl).includes("ernika-logo")) {
+      displayLogo = ekanshLogoPng;
+    }
+  }
+  if (targetId.toLowerCase() === "spn") {
+    if (!sanityData?.logoUrl || String(sanityData.logoUrl).includes("ernika-logo")) {
+      displayLogo = spnLogoPng;
+    }
+  }
 
   useEffect(() => {
     import('@/lib/sanity').then(({ sanityClient, urlFor }) => {
@@ -6966,7 +8447,8 @@ function IndexComponentInner() {
         slug.current == "${targetId}" ||
         experienceUrl == "/${targetId}" ||
         experienceUrl == "${targetId}" ||
-        lower(name) == lower("${targetId}")
+        lower(name) == lower("${targetId}") ||
+        name match "${targetId}*"
       )][0]{
         ...,
         galleryUploads[]{
@@ -7232,6 +8714,79 @@ function IndexComponentInner() {
           kind: "URL",
           icon: LayoutGrid,
           src: sanityData?.inventoryUrl || "https://shyam-residency-inventory.gurupunvaanii.com/",
+        });
+      }
+      return items;
+    };
+
+    const enhanceEtashItems = (baseItems: Item[]): Item[] => {
+      const isEtash = targetId.toLowerCase() === "etash" || targetId.toLowerCase() === "etasha";
+      if (!isEtash) return baseItems;
+      let items = [...baseItems];
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "https://gurupunvaanii.com/our-projects/residential/etasha/",
+        });
+      }
+      return items;
+    };
+
+    const enhanceEkanshItems = (baseItems: Item[]): Item[] => {
+      if (targetId.toLowerCase() !== "ekansh") return baseItems;
+      let items = [...baseItems];
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "https://gurupunvaanii.com/our-projects/residential/ekansh-plots-for-sale-in-mysore/",
+        });
+      }
+      return items;
+    };
+
+    const enhanceSpnItems = (baseItems: Item[]): Item[] => {
+      if (targetId.toLowerCase() !== "spn") return baseItems;
+      let items = [...baseItems];
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "https://gurupunvaanii.com/our-projects/residential/sankeshwar-padmavathi-nagar-plots-in-kolar/",
         });
       }
       return items;
@@ -7778,6 +9333,9 @@ function IndexComponentInner() {
       if (targetId.toLowerCase() === "exotica") return enhanceExoticaItems([]);
       if (targetId.toLowerCase() === "elegance") return enhanceEleganceItems([]);
       if (targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency") return enhanceShyamItems([]);
+      if (targetId.toLowerCase() === "etash" || targetId.toLowerCase() === "etasha") return enhanceEtashItems([]);
+      if (targetId.toLowerCase() === "ekansh") return enhanceEkanshItems([]);
+      if (targetId.toLowerCase() === "spn") return enhanceSpnItems([]);
       if (targetId.toLowerCase() === "ernika") return enhanceErnikaItems([]);
       if (targetId.toLowerCase() === "eureka") return enhanceEurekaItems([]);
       return [{
@@ -7793,6 +9351,9 @@ function IndexComponentInner() {
     enhanced = enhanceExoticaItems(enhanced);
     enhanced = enhanceEleganceItems(enhanced);
     enhanced = enhanceShyamItems(enhanced);
+    enhanced = enhanceEtashItems(enhanced);
+    enhanced = enhanceEkanshItems(enhanced);
+    enhanced = enhanceSpnItems(enhanced);
     enhanced = enhanceErnikaItems(enhanced);
     enhanced = enhanceEurekaItems(enhanced);
     return enhanced;
@@ -8339,7 +9900,27 @@ function IndexComponentInner() {
                 displayLogo={displayLogo}
                 dynamicItems={dynamicItems}
               />
-
+            ) : (targetId.toLowerCase() === "etash" || targetId.toLowerCase() === "etasha") ? (
+              <EtashLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
+            ) : targetId.toLowerCase() === "ekansh" ? (
+              <EkanshLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
+            ) : targetId.toLowerCase() === "spn" ? (
+              <SpnLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
             ) : (
               <EkaLandingShowcase
                 onSelectTab={handleTabSelect}

@@ -57,17 +57,29 @@ const PROJECT_META = {
       "A 7.5-acre BDA-approved plotted enclave off Andrahalli, Magadi Road, Bengaluru featuring 115 exclusive villa plots with wide RCC concrete roads.",
     image: "https://projects.gurupunvaanii.com/shyam-residency-preview.jpg",
   },
-  ekansh: {
-    title: "Guru Punvaanii Ekansh — Project Experience Center",
+  etash: {
+    title: "Guru Punvaanii Etasha — Island-Themed Plotted Sanctuary",
     description:
-      "Explore Guru Punvaanii Ekansh: premium plotted development, live availability, master plan and brochures.",
-    image: "https://projects.gurupunvaanii.com/og-preview.png",
+      "A 13.5-acre island-themed plotted sanctuary in Sondekoppa, Tumkur Road, Bengaluru featuring 191 premium villa plots. BMRDA & RERA approved.",
+    image: "https://projects.gurupunvaanii.com/etash-preview.jpg",
+  },
+  etasha: {
+    title: "Guru Punvaanii Etasha — Island-Themed Plotted Sanctuary",
+    description:
+      "A 13.5-acre island-themed plotted sanctuary in Sondekoppa, Tumkur Road, Bengaluru featuring 191 premium villa plots. BMRDA & RERA approved.",
+    image: "https://projects.gurupunvaanii.com/etash-preview.jpg",
+  },
+  ekansh: {
+    title: "Guru Punvaanii Ekansh — MDA Approved Plotted Enclave",
+    description:
+      "A 5-acre MDA-approved plotted enclave in Mysuru off Hunsur Road featuring 79 premium villa plots with wide tree-lined roads and modern amenities.",
+    image: "https://projects.gurupunvaanii.com/ekansh-preview.jpg",
   },
   spn: {
-    title: "Guru Punvaanii SPN — Project Experience Center",
+    title: "Guru Punvaanii SPN — RERA Approved Highway Township",
     description:
-      "Explore Guru Punvaanii SPN: premium plotted development, live inventory, master plan and brochures.",
-    image: "https://projects.gurupunvaanii.com/og-preview.png",
+      "A 14.5-acre RERA-approved plotted sanctuary on NH-75, Mulbagal, Kolar with 165 exclusive residential plots, landscaped gardens, and round-the-clock utilities.",
+    image: "https://projects.gurupunvaanii.com/spn-preview.jpg",
   },
 };
 
@@ -181,6 +193,8 @@ async function main() {
           "shyam-residency",
           "exotica",
           "elegance",
+          "etash",
+          "etasha",
           "ekansh",
           "spn",
           "coming-soon"
