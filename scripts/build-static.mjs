@@ -81,6 +81,36 @@ const PROJECT_META = {
       "A 14.5-acre RERA-approved plotted sanctuary on NH-75, Mulbagal, Kolar with 165 exclusive residential plots, landscaped gardens, and round-the-clock utilities.",
     image: "https://projects.gurupunvaanii.com/spn-preview.jpg",
   },
+  kumbalgodu: {
+    title: "Guru Punvaanii Prangan — Exclusive Plotted Enclave in Kumbalgodu",
+    description:
+      "An exclusive 4 Acres 22 Guntas residential plotted enclave featuring 69 premium villa plots in Kumbalgodu, Mysuru Road, Bengaluru.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+  prangan: {
+    title: "Guru Punvaanii Prangan — Exclusive Plotted Enclave in Kumbalgodu",
+    description:
+      "An exclusive 4 Acres 22 Guntas residential plotted enclave featuring 69 premium villa plots in Kumbalgodu, Mysuru Road, Bengaluru.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+  florenza: {
+    title: "Guru Punvaanii Florenza — Luxury Plotted Enclave in Anekal",
+    description:
+      "A premium 5 Acre 15.08 Guntas residential plotted retreat in Samandur Village, Kasaba Hobli, Anekal, Bengaluru.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+  floreza: {
+    title: "Guru Punvaanii Florenza — Luxury Plotted Enclave in Anekal",
+    description:
+      "A premium 5 Acre 15.08 Guntas residential plotted retreat in Samandur Village, Kasaba Hobli, Anekal, Bengaluru.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
+  enso: {
+    title: "Guru Punvaanii ENSO — Zen-Inspired Plotted Retreat in Anekal",
+    description:
+      "A serene 5-acre Zen-inspired plotted sanctuary in Lingapura Village, Kasaba Hobli, Anekal, Bengaluru. Harmony, tranquility, and mindful living.",
+    image: "https://projects.gurupunvaanii.com/og-preview.png",
+  },
 };
 
 function injectProjectMeta(htmlStr, route) {
@@ -197,6 +227,11 @@ async function main() {
           "etasha",
           "ekansh",
           "spn",
+          "kumbalgodu",
+          "prangan",
+          "florenza",
+          "floreza",
+          "enso",
           "coming-soon"
         ];
 

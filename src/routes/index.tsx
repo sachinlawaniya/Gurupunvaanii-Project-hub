@@ -1,4 +1,4 @@
-﻿import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback, useRef, Fragment } from "react";
 import {
@@ -53,7 +53,11 @@ import {
   House,
   Layers,
   BookOpen,
-  LayoutDashboard
+  LayoutDashboard,
+  Volume2,
+  VolumeX,
+  Play,
+  Pause
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
@@ -221,6 +225,8 @@ interface RealEstateProject {
   city?: string;
   area?: string;
   propertyType?: string;
+  isDraft?: boolean;
+  isHidden?: boolean;
 }
 
 const MASTER_PROJECTS: RealEstateProject[] = [
@@ -365,6 +371,60 @@ const MASTER_PROJECTS: RealEstateProject[] = [
     isFeatured: true,
     logoUrl: "/spn-logo.png",
   },
+  {
+    id: "prangan",
+    name: "Guru Punvaanii Prangan",
+    priority: 10,
+    category: "Residential Plots",
+    status: "UPCOMING",
+    location: "Kumbalgodu, Mysuru Road, Bengaluru",
+    city: "Bengaluru",
+    area: "Kumbalgodu",
+    propertyType: "Residential Plot",
+    tag: "Residential Plot Development",
+    totalAcres: "4 Acres 22 Guntas",
+    totalUnits: "69 Plots",
+    experienceUrl: "/prangan",
+    isDraft: false,
+    isHidden: false,
+    logoUrl: "/prangan-logo.png",
+  },
+  {
+    id: "florenza",
+    name: "Guru Punvaanii Florenza",
+    priority: 11,
+    category: "Residential Plots",
+    status: "UPCOMING",
+    location: "Samandur Village, Kasaba Hobli, Anekal, Bengaluru",
+    city: "Bengaluru",
+    area: "Anekal",
+    propertyType: "Residential Plot",
+    tag: "Residential Plot Development",
+    totalAcres: "5 Acre 15.08 Guntas",
+    totalUnits: "Upcoming Plots",
+    experienceUrl: "/florenza",
+    isDraft: false,
+    isHidden: false,
+    logoUrl: "/florenza-logo.svg",
+  },
+  {
+    id: "enso",
+    name: "Guru Punvaanii ENSO",
+    priority: 12,
+    category: "Residential Plots",
+    status: "UPCOMING",
+    location: "Lingapura Village, Kasaba Hobli, Anekal, Bengaluru",
+    city: "Bengaluru",
+    area: "Anekal",
+    propertyType: "Residential Plot",
+    tag: "Zen-Inspired Plotted Retreat",
+    totalAcres: "5 ACRE 00 GUNTAS",
+    totalUnits: "Upcoming Plots",
+    experienceUrl: "/enso",
+    isDraft: false,
+    isHidden: false,
+    logoUrl: "/enso-logo.png",
+  },
 ];
 
 type CategoryFilter = "All" | "Residential Plots" | "Villas" | "Industrial Plots" | "Apartments";
@@ -468,19 +528,39 @@ function LandingPage() {
 
   useEffect(() => {
     import('@/lib/sanity').then(({ sanityClient, urlFor }) => {
-      sanityClient.fetch(`*[_type == "project" && isHidden != true] | order(select(defined(priority) => priority, defined(order) => order, 999) asc, _createdAt asc, name asc)`).then((data: any[]) => {
+      const isLocalhost = (
+        (typeof window !== "undefined" && (
+          window.location.hostname === "localhost" ||
+          window.location.hostname === "127.0.0.1" ||
+          window.location.hostname.startsWith("192.168.") ||
+          window.location.hostname.endsWith(".local") ||
+          window.location.hostname === "projecthubgurupunvaanii.vercel.app" ||
+          window.location.search.includes("preview=true") ||
+          window.location.search.includes("draft=true")
+        )) ||
+        (typeof process !== "undefined" && process.env?.NODE_ENV !== "production") ||
+        Boolean(import.meta.env?.DEV)
+      );
+      const projectQuery = isLocalhost
+        ? `*[_type == "project"]{ ..., "logoImageUrl": logoImage.asset->url } | order(select(defined(priority) => priority, defined(order) => order, 999) asc, _createdAt asc, name asc)`
+        : `*[_type == "project" && isHidden != true]{ ..., "logoImageUrl": logoImage.asset->url } | order(select(defined(priority) => priority, defined(order) => order, 999) asc, _createdAt asc, name asc)`;
+
+      sanityClient.fetch(projectQuery).then((data: any[]) => {
         if (data && data.length > 0) {
           const formatted = data.map(p => {
             const rawId = p._id.replace(/^drafts\./, '');
             const cleanId = rawId.startsWith('project-') ? rawId.replace(/^project-/, '') : rawId;
-            const slugId = p.slug?.current || cleanId;
-            const expUrl = p.experienceUrl
+            const isKumbal = (p.name && (p.name.toLowerCase().includes("kumbalgodu") || p.name.toLowerCase().includes("prangan"))) || rawId.includes("354c6f25");
+            const isFlorenza = (p.name && (p.name.toLowerCase().includes("florenza") || p.name.toLowerCase().includes("floreza"))) || rawId.includes("d714495d");
+            const isEnso = (p.name && p.name.toLowerCase().includes("enso")) || rawId.includes("b648a78d");
+            const slugId = isKumbal ? "prangan" : (isFlorenza ? "florenza" : (isEnso ? "enso" : (p.slug?.current || cleanId)));
+            const expUrl = isKumbal ? "/prangan" : (isFlorenza ? "/florenza" : (isEnso ? "/enso" : (p.experienceUrl
               ? (p.experienceUrl.startsWith('/') ? p.experienceUrl : `/${p.experienceUrl}`)
-              : `/${slugId}`;
+              : `/${slugId}`)));
 
             // Map static paths to Vite imported assets for local images or resolve Sanity asset
-            let actualLogoUrl = p.logoUrl;
-            if (typeof p.logoUrl === 'object' && p.logoUrl?.asset) {
+            let actualLogoUrl = p.logoImageUrl || p.logoUrl;
+            if (!p.logoImageUrl && typeof p.logoUrl === 'object' && p.logoUrl?.asset) {
               try {
                 actualLogoUrl = urlFor(p.logoUrl).url();
               } catch {
@@ -490,6 +570,11 @@ function LandingPage() {
             if (actualLogoUrl === "/ernika-logo.webp") actualLogoUrl = ernikaLogoPng;
             if (actualLogoUrl === "/exotica-logo.png") actualLogoUrl = exoticaLogoPng;
             if (actualLogoUrl === "/ekansh-logo.png") actualLogoUrl = ekanshLogoPng;
+            if (isKumbal && !actualLogoUrl) actualLogoUrl = "/prangan-logo.png";
+            if (isFlorenza && !actualLogoUrl) actualLogoUrl = "/florenza-logo.svg";
+            if (isEnso && !actualLogoUrl) actualLogoUrl = "/enso-logo.png";
+
+            const isDraft = Boolean(p.isHidden === true || p.status === "DRAFT" || p._id?.startsWith("drafts."));
 
             return {
               id: slugId,
@@ -498,15 +583,17 @@ function LandingPage() {
               category: p.category,
               status: p.status,
               location: p.location,
-              city: p.city || undefined,
-              area: p.area || undefined,
-              propertyType: p.propertyType || undefined,
-              tag: p.tag,
+              city: p.city || (isKumbal || isFlorenza || isEnso ? "Bengaluru" : undefined),
+              area: p.area || (isKumbal ? "Kumbalgodu" : (isFlorenza || isEnso ? "Anekal" : undefined)),
+              propertyType: p.propertyType || (isKumbal || isFlorenza || isEnso ? "Residential Plot" : undefined),
+              tag: p.tag || (isKumbal ? "Residential Plot Development" : (isEnso ? "Zen-Inspired Plotted Retreat" : (isFlorenza ? "Residential Plot Development" : undefined))),
               totalAcres: p.totalAcres,
               totalUnits: p.totalUnits,
               experienceUrl: expUrl,
               isFeatured: p.isFeatured,
               logoUrl: actualLogoUrl,
+              isDraft,
+              isHidden: Boolean(p.isHidden),
             };
           });
 
@@ -524,7 +611,22 @@ function LandingPage() {
     });
   }, []);
 
-  const activeProjects = sanityProjects.length > 0 ? sanityProjects : MASTER_PROJECTS;
+  const isLocalhostMode = (
+    (typeof window !== "undefined" && (
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname.startsWith("192.168.") ||
+      window.location.hostname.endsWith(".local") ||
+      window.location.hostname === "projecthubgurupunvaanii.vercel.app" ||
+      window.location.search.includes("preview=true") ||
+      window.location.search.includes("draft=true")
+    )) ||
+    (typeof process !== "undefined" && process.env?.NODE_ENV !== "production") ||
+    Boolean(import.meta.env?.DEV)
+  );
+
+  const baseProjects = sanityProjects.length > 0 ? sanityProjects : MASTER_PROJECTS;
+  const activeProjects = isLocalhostMode ? baseProjects : baseProjects.filter(p => !p.isDraft && !p.isHidden);
 
   // Selected Project Object
   const selectedProject = useMemo(() => {
@@ -542,7 +644,7 @@ function LandingPage() {
   const getProjectCity = useCallback((p: RealEstateProject): string => {
     if (p.city && p.city.trim()) return p.city.trim();
     const loc = (p.location || "").toLowerCase();
-    if (loc.includes("bengaluru") || loc.includes("bangalore") || loc.includes("anekal") || loc.includes("bidadi") || loc.includes("magadi") || loc.includes("sarjapur")) return "Bengaluru";
+    if (loc.includes("bengaluru") || loc.includes("bangalore") || loc.includes("anekal") || loc.includes("bidadi") || loc.includes("magadi") || loc.includes("sarjapur") || loc.includes("kumbalgodu")) return "Bengaluru";
     if (loc.includes("mysuru") || loc.includes("mysore")) return "Mysuru";
     if (loc.includes("kolar") || loc.includes("spn") || loc.includes("mulbagal")) return "Kolar";
     if (loc.includes("hosur")) return "Hosur";
@@ -556,6 +658,7 @@ function LandingPage() {
   const getProjectArea = useCallback((p: RealEstateProject): string => {
     if (p.area && p.area.trim()) return p.area.trim();
     const loc = (p.location || "").toLowerCase();
+    if (loc.includes("kumbalgodu")) return "Kumbalgodu";
     if (loc.includes("anekal")) return "Anekal";
     if (loc.includes("bidadi")) return "Bidadi (Mysuru Road)";
     if (loc.includes("magadi") || loc.includes("andrahalli")) return "Magadi Road";
@@ -1420,15 +1523,23 @@ function LandingPage() {
                   const cardContent = (
                     <>
                       {/* Arrow / Badge Indicator */}
-                      <div
-                        className={cn(
-                          "absolute right-4 top-4 size-7 rounded-full border-2 flex items-center justify-center transition-all duration-200",
-                          isSelected
-                            ? "bg-gradient-to-br from-[#b8862e] to-[#d4a84b] border-[#b8862e] text-white shadow-md"
-                            : "border-slate-300 bg-white text-[#b8862e]"
+                      <div className="absolute right-4 top-4 flex items-center gap-2">
+                        {proj.isDraft && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-800 text-[10px] font-black tracking-wider uppercase backdrop-blur-xs shadow-xs">
+                            <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
+                            Draft
+                          </span>
                         )}
-                      >
-                        <ArrowRight className="size-4 stroke-[2.5]" />
+                        <div
+                          className={cn(
+                            "size-7 rounded-full border-2 flex items-center justify-center transition-all duration-200",
+                            isSelected
+                              ? "bg-gradient-to-br from-[#b8862e] to-[#d4a84b] border-[#b8862e] text-white shadow-md"
+                              : "border-slate-300 bg-white text-[#b8862e]"
+                          )}
+                        >
+                          <ArrowRight className="size-4 stroke-[2.5]" />
+                        </div>
                       </div>
 
                       {/* Project Header */}
@@ -1456,6 +1567,12 @@ function LandingPage() {
                         <span className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#b8862e] to-[#d4a84b] text-white shadow-xs">
                           {proj.tag}
                         </span>
+                        {proj.isDraft && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 flex items-center gap-1 shadow-xs">
+                            <Sparkles className="size-3 text-amber-600 animate-spin" />
+                            Draft (Localhost Mode)
+                          </span>
+                        )}
                         {proj.price && (
                           <span className="text-xs sm:text-sm font-extrabold text-[#b8862e] ml-auto">
                             {proj.price}
@@ -2846,7 +2963,7 @@ function resolveItemIcon(id?: string, label?: string, kind?: string): LucideIcon
   if (s.includes("gallery") || s.includes("photo") || s.includes("render")) return ImageIcon;
   if (s.includes("tour") || s.includes("explore") || s.includes("video") || s.includes("walkthrough")) return Video;
   if (s.includes("layout") || s.includes("master") || s.includes("combined") || s.includes("approved")) return Layers;
-  if (s.includes("pager") || s.includes("onepager") || s.includes("one-pager")) return BookOpen;
+  if (s.includes("pager") || s.includes("Overview") || s.includes("Overview")) return BookOpen;
   if (s.includes("brochure") || s.includes("pdf") || s.includes("doc")) return Download;
   if (s.includes("testimonial") || s.includes("review")) return Quote;
   if (s.includes("rera") || s.includes("certificate")) return ShieldCheck;
@@ -2856,17 +2973,160 @@ function resolveItemIcon(id?: string, label?: string, kind?: string): LucideIcon
   return LayoutGrid;
 }
 
+interface LandingHeroMediaCardProps {
+  sanityData?: any;
+  fallbackImageSrc: string;
+  alt: string;
+  bgClassName?: string;
+}
 
+function getHeroEmbedInfo(rawUrl: string): { type: "youtube" | "vimeo" | "iframe" | "video"; src: string } {
+  const trimmed = rawUrl.trim();
+  const ytMatch = trimmed.match(
+    /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|shorts\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i
+  );
+  if (ytMatch?.[1]) {
+    const id = ytMatch[1];
+    return {
+      type: "youtube",
+      src: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&rel=0&playsinline=1&modestbranding=1`,
+    };
+  }
+  const vimeoMatch = trimmed.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+  if (vimeoMatch?.[1]) {
+    return {
+      type: "vimeo",
+      src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1&muted=1&loop=1`,
+    };
+  }
+  if (trimmed.includes("drive.google.com/file/d/")) {
+    return {
+      type: "iframe",
+      src: trimmed.replace(/\/view.*$/, "/preview"),
+    };
+  }
+  return { type: "video", src: trimmed };
+}
+
+function LandingHeroMediaCard({ sanityData, fallbackImageSrc, alt, bgClassName = "bg-[#EFE9DF]" }: LandingHeroMediaCardProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isMuted, setIsMuted] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  const rawVideoSrc: string = (
+    sanityData?.heroVideoFileUrl ||
+    sanityData?.heroVideo?.asset?.url ||
+    sanityData?.heroVideoUrl ||
+    ""
+  ).trim();
+
+  useEffect(() => {
+    setVideoFailed(false);
+    setIsMuted(true);
+    setIsPlaying(true);
+  }, [rawVideoSrc]);
+
+  const mediaInfo = useMemo(() => (rawVideoSrc ? getHeroEmbedInfo(rawVideoSrc) : null), [rawVideoSrc]);
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) {
+      v.play().then(() => setIsPlaying(true)).catch(() => {});
+    } else {
+      v.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const toggleMute = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    const next = !isMuted;
+    v.muted = next;
+    setIsMuted(next);
+  };
+
+  return (
+    <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
+      <div
+        className={cn(
+          "relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] group",
+          bgClassName
+        )}
+      >
+        {mediaInfo && !videoFailed ? (
+          mediaInfo.type === "video" ? (
+            <>
+              <video
+                ref={videoRef}
+                key={mediaInfo.src}
+                src={mediaInfo.src}
+                poster={fallbackImageSrc}
+                autoPlay
+                muted={isMuted}
+                loop
+                playsInline
+                preload="auto"
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                onError={() => setVideoFailed(true)}
+                className="w-full h-full object-cover object-center"
+              />
+              <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 flex items-center gap-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/20 px-2.5 py-1.5 shadow-lg">
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={isPlaying ? "Pause video" : "Play video"}
+                  title={isPlaying ? "Pause video" : "Play video"}
+                  className="text-white hover:text-[#F59E0B] transition-colors cursor-pointer p-0.5"
+                >
+                  {isPlaying ? <Pause className="size-3.5 sm:size-4" /> : <Play className="size-3.5 sm:size-4" />}
+                </button>
+                <div className="h-3.5 w-px bg-white/25" />
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={isMuted ? "Unmute video" : "Mute video"}
+                  title={isMuted ? "Unmute video" : "Mute video"}
+                  className="text-white hover:text-[#F59E0B] transition-colors cursor-pointer p-0.5"
+                >
+                  {isMuted ? <VolumeX className="size-3.5 sm:size-4" /> : <Volume2 className="size-3.5 sm:size-4" />}
+                </button>
+              </div>
+            </>
+          ) : (
+            <iframe
+              key={mediaInfo.src}
+              src={mediaInfo.src}
+              title={alt}
+              className="w-full h-full border-0"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+            />
+          )
+        ) : (
+          <img
+            src={fallbackImageSrc}
+            alt={alt}
+            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
 
 interface EkaLandingShowcaseProps {
   onSelectTab: (tabId: string) => void;
-  onOpenOnePager?: () => void;
+  onOpenOverview?: () => void;
   sanityData?: any;
   displayLogo?: string;
   dynamicItems?: Item[];
 }
 
-function EkaLandingShowcase({ onSelectTab, onOpenOnePager, sanityData, displayLogo, dynamicItems }: EkaLandingShowcaseProps) {
+function EkaLandingShowcase({ onSelectTab, onOpenOverview, sanityData, displayLogo, dynamicItems }: EkaLandingShowcaseProps) {
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
   const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -2908,6 +3168,7 @@ function EkaLandingShowcase({ onSelectTab, onOpenOnePager, sanityData, displayLo
   };
 
   const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "Overview", label: "Overview", kind: "Document", icon: FileText },
     { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
     {
       id: "proximity",
@@ -2953,18 +3214,14 @@ function EkaLandingShowcase({ onSelectTab, onOpenOnePager, sanityData, displayLo
         { id: "rera-phase-3", label: "Phase 3 RERA Certificate", kind: "Document", icon: ShieldCheck },
       ],
     },
-    { id: "one-pager", label: "One Pager", kind: "Document", icon: FileText },
     { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
     { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
   ], []);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 2) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 2) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const openDropdown = (id: string) => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -3066,7 +3323,7 @@ function EkaLandingShowcase({ onSelectTab, onOpenOnePager, sanityData, displayLo
               {/* EKA Project Logo Card matching screenshot */}
               <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 <img
-                  src={ekaMarkPng || "/eka-mark.png"}
+                  src={sanityData?.logoImageUrl || ekaMarkPng || "/eka-mark.png"}
                   alt="Guru Punvaanii EKA Logo"
                   className="h-10 sm:h-12 md:h-14 w-auto object-contain"
                 />
@@ -3173,16 +3430,12 @@ function EkaLandingShowcase({ onSelectTab, onOpenOnePager, sanityData, displayLo
             </div>
           </div>
 
-          {/* RIGHT COLUMN: GRAND ENTRANCE ARCHWAY IMAGE CARD */}
-          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
-              <img
-                src={entranceArchSrc}
-                alt="Guru Punvaanii EKA Grand Entrance Archway"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-            </div>
-          </div>
+          {/* RIGHT COLUMN: HERO VIDEO OR ENTRANCE ARCHWAY CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={entranceArchSrc}
+            alt="Guru Punvaanii EKA Grand Entrance Archway"
+          />
 
         </div>
       </main>
@@ -3455,12 +3708,9 @@ function ExoticaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicI
   ], []);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const openDropdown = (id: string) => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -3584,13 +3834,13 @@ function ExoticaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicI
 
             {/* Headline — Playfair Display (Primary Heading) */}
             <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[30x] xl:text-[36px] 2xl:text-[40x] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
-              {sanityData?.headingLine1 || "Experience Tranquil Luxury at"}<br />
+              {sanityData?.headingLine1 || "Peaceful Returns  at"}<br />
               {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">EXOTICA</span></>}
             </h1>
 
             {/* Subtitle — Roboto (Body Text) */}
             <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
-              Discover Guru Punvaanii EXOTICA off Anekal–Attibele Road, Bengaluru—a Mediterranean-themed sanctuary spread across 6.2 lush acres with 73 premium villa plots. Find the space to create your dream home and experience tranquil luxury.
+              Discover Guru Punvaanii EXOTICA off Anekal–Attibele Road, Bengaluru—a Mediterranean-themed sanctuary spread across 6.2 lush acres with 73 premium villa plots. Find the space to create your dream home and Peaceful Returns .
             </p>
 
             {/* Location row — Clean single line with MapPin */}
@@ -3657,16 +3907,12 @@ function ExoticaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicI
             </div>
           </div>
 
-          {/* RIGHT COLUMN: GRAND ENTRANCE ARCHWAY IMAGE CARD */}
-          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
-              <img
-                src={entranceGateSrc}
-                alt="Guru Punvaanii Exotica Grand Entrance Gate"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-            </div>
-          </div>
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE GATE CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={entranceGateSrc}
+            alt="Guru Punvaanii Exotica Grand Entrance Gate"
+          />
 
         </div>
       </main>
@@ -3938,12 +4184,9 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
   ], []);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const openDropdown = (id: string) => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -4153,16 +4396,13 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
             </div>
           </div>
 
-          {/* RIGHT COLUMN: GRAND ENTRANCE ARCH NIGHT VIEW IMAGE CARD */}
-          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#1a1715] group">
-              <img
-                src={heroImageSrc}
-                alt="Guru Punvaanii Elegance Grand Entrance Arch Night View"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-            </div>
-          </div>
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE ARCH NIGHT VIEW CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={heroImageSrc}
+            alt="Guru Punvaanii Elegance Grand Entrance Arch Night View"
+            bgClassName="bg-[#1a1715]"
+          />
 
         </div>
       </main>
@@ -4453,12 +4693,9 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
   ], []);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const openDropdown = (id: string) => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -4660,16 +4897,12 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
             </div>
           </div>
 
-          {/* RIGHT COLUMN: GRAND STREET VIEW / AERIAL VIEW IMAGE CARD */}
-          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
-              <img
-                src={heroImageSrc}
-                alt="Guru Punvaanii Shyam Residency Grand Avenue"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-            </div>
-          </div>
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND STREET / AERIAL VIEW CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={heroImageSrc}
+            alt="Guru Punvaanii Shyam Residency Grand Avenue"
+          />
 
         </div>
       </main>
@@ -4925,12 +5158,9 @@ function EtashLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIte
   ], []);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const openDropdown = (id: string) => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -5133,16 +5363,12 @@ function EtashLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIte
             </div>
           </div>
 
-          {/* RIGHT COLUMN: GRAND ENTRANCE / DRONE VIEW IMAGE CARD */}
-          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
-              <img
-                src={heroImageSrc}
-                alt="Guru Punvaanii Etasha Grand Avenue"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-            </div>
-          </div>
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE / DRONE VIEW CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={heroImageSrc}
+            alt="Guru Punvaanii Etasha Grand Avenue"
+          />
 
         </div>
       </main>
@@ -5397,12 +5623,9 @@ function EkanshLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
   ], []);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const openDropdown = (id: string) => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -5605,16 +5828,12 @@ function EkanshLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
             </div>
           </div>
 
-          {/* RIGHT COLUMN: GRAND ENTRANCE GATE IMAGE CARD */}
-          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
-              <img
-                src={heroImageSrc}
-                alt="Guru Punvaanii Ekansh Grand Entrance"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-            </div>
-          </div>
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE GATE CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={heroImageSrc}
+            alt="Guru Punvaanii Ekansh Grand Entrance"
+          />
 
         </div>
       </main>
@@ -5869,12 +6088,9 @@ function SpnLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems
   ], []);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const openDropdown = (id: string) => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -6077,16 +6293,12 @@ function SpnLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems
             </div>
           </div>
 
-          {/* RIGHT COLUMN: GRAND ENTRANCE / HIGHWAY VIEW IMAGE CARD */}
-          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
-              <img
-                src={heroImageSrc}
-                alt="Guru Punvaanii SPN Grand Avenue"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-            </div>
-          </div>
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE / HIGHWAY VIEW CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={heroImageSrc}
+            alt="Guru Punvaanii SPN Grand Avenue"
+          />
 
         </div>
       </main>
@@ -6319,12 +6531,9 @@ function ErnikaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
   ], []);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const updateDropdownPos = useCallback((id: string) => {
     const el = dropdownBtnRefs.current[id];
@@ -6537,16 +6746,12 @@ function ErnikaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
             </div>
           </div>
 
-          {/* RIGHT COLUMN: GRAND ENTRANCE ARCHWAY IMAGE CARD */}
-          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
-              <img
-                src={entranceGateSrc}
-                alt="Guru Punvaanii ERNIKA Grand Entrance Gate"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-            </div>
-          </div>
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE GATE CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={entranceGateSrc}
+            alt="Guru Punvaanii ERNIKA Grand Entrance Gate"
+          />
 
         </div>
       </main>
@@ -6791,12 +6996,9 @@ function EurekaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
   ], [sanityData]);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const openDropdown = (id: string) => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -6886,7 +7088,7 @@ function EurekaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
   const description =
     sanityData?.description ||
     sanityData?.aboutText ||
-    `Discover Guru Punvaanii EUREKA in ${projectLocation}—a ${totalAcres} master-planned plotted sanctuary with ${totalUnits} premium villa plots just minutes off the Bengaluru–Mysuru Expressway. Find the space to create your dream home and experience tranquil luxury.`;
+    `Discover Guru Punvaanii EUREKA in ${projectLocation}—a ${totalAcres} master-planned plotted sanctuary with ${totalUnits} premium villa plots just minutes off the Bengaluru–Mysuru Expressway. Find the space to create your dream home and Peaceful Returns .`;
 
   return (
     <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
@@ -7012,16 +7214,12 @@ function EurekaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
             </div>
           </div>
 
-          {/* RIGHT COLUMN: GRAND ENTRANCE ARCHWAY IMAGE CARD */}
-          <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 w-full flex items-center justify-center">
-            <div className="relative rounded-2xl sm:rounded-[36px] xl:rounded-[42px] overflow-hidden shadow-2xl border border-[#E5DFD3] w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[16/10] xl:aspect-[16/10] max-h-[46vh] sm:max-h-[56vh] lg:max-h-[58vh] xl:max-h-[62vh] 2xl:max-h-[66vh] bg-[#EFE9DF] group">
-              <img
-                src={heroImageSrc}
-                alt="Guru Punvaanii Eureka Grand Entrance"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-              />
-            </div>
-          </div>
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE ARCHWAY CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={heroImageSrc}
+            alt="Guru Punvaanii Eureka Grand Entrance"
+          />
 
         </div>
       </main>
@@ -7199,6 +7397,1308 @@ function EurekaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
 
 
 
+interface KumbalgoduLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function KumbalgoduLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: KumbalgoduLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+    { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+    {
+      id: "gallery",
+      label: "Visual Gallery",
+      kind: "Dropdown",
+      icon: ImageIcon,
+      dropdownItems: [
+        { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon },
+        { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon },
+      ],
+    },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video },
+      ],
+    },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map },
+      ],
+    },
+    { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+    { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+  ], []);
+
+  const navItems = useMemo(() => {
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const entranceGateSrc =
+    sanityData?.heroImageUrl ||
+    sanityData?.heroImage?.asset?.url ||
+    sanityData?.galleryUrls?.[0] ||
+    "/AArch.jpeg";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.locationMapUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Kumbalgodu, Mysuru Road, Bengaluru, Karnataka");
+
+  const totalAcres = sanityData?.totalAcres || "4 Acres 22 Guntas";
+  const totalUnits = sanityData?.totalUnits ? `${sanityData.totalUnits} Plots` : "69 Plots";
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box matching Dashboard Card */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                <img
+                  src={displayLogo || "/prangan-logo.png"}
+                  alt={sanityData?.name || "PRANGAN"}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus mb-2 sm:mb-3">
+              {sanityData?.tagline || "AN EXCLUSIVE PLOTTED ENCLAVE AT KUMBALGODU"}
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[30px] xl:text-[36px] 2xl:text-[40px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Experience Tranquil Luxury at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">PRANGAN</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              {sanityData?.description || "Discover Guru Punvaanii PRANGAN off Mysuru Road, Kumbalgodu, Bengaluru—a premium plotted sanctuary spread across 4 Acres 22 Guntas with 69 exclusive villa plots. Find the space to create your dream home and experience tranquil luxury."}
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  Kumbalgodu, Mysuru Road, Bengaluru.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore PRANGAN Button */}
+            <div className="mb-4 sm:mb-5">
+              <button
+                type="button"
+                onClick={() => onSelectTab("inventory")}
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore Prangan Plot Availability"
+              >
+                <span>Explore PRANGAN</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </button>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalAcres}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalUnits}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Premium Villa Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    Mysuru Road
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Prime Corridor</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    BMRDA & RERA
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE ARCHWAY CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={entranceGateSrc}
+            alt="Guru Punvaanii Kumbalgodu Grand Entrance Arch"
+          />
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED ON MOBILE, INTEGRATED DOCK ON DESKTOP) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 backdrop-blur-xl shadow-[0_-4px_25px_rgba(0,0,0,0.08)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="relative flex items-center justify-between w-full">
+          {/* Left scroll button for mobile / overflow */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+                            <div className="space-y-1 max-h-80 overflow-y-auto">
+                              {item.dropdownItems?.map((child) => {
+                                const ChildIcon = child.icon || resolveItemIcon(child.id, child.label, child.kind);
+                                return (
+                                  <button
+                                    key={child.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(child.id);
+                                    }}
+                                    className="w-full text-left px-3 py-2.5 sm:py-2 rounded-xl text-[#292524] hover:bg-[#FAF7F2] hover:text-[#C26715] font-medium flex items-center gap-2.5 transition-colors cursor-pointer"
+                                  >
+                                    <ChildIcon className="size-3.5 sm:size-4 text-[#C26715]" />
+                                    <span className="whitespace-nowrap">{child.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelectTab(item.id)}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+
+interface FlorenzaLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function FlorenzaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: FlorenzaLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const reraDocUrl =
+    sanityData?.sidebarNavigation?.find((it: any) => it.id === "reraCertificateflorenza" || it.label?.toLowerCase().includes("rera"))?.fileUrl ||
+    "https://cdn.sanity.io/files/60n3tu0m/production/db187f608d6dc0f6aa5e1dab3dfd14a0bd27f690.pdf";
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+    { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+    {
+      id: "gallery",
+      label: "Visual Gallery",
+      kind: "Dropdown",
+      icon: ImageIcon,
+      dropdownItems: [
+        { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon },
+        { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon },
+      ],
+    },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video },
+      ],
+    },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map },
+      ],
+    },
+    { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+    { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck, src: reraDocUrl },
+  ], [reraDocUrl]);
+
+  const navItems = useMemo(() => {
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const entranceGateSrc =
+    sanityData?.heroImageUrl ||
+    sanityData?.heroImage?.asset?.url ||
+    sanityData?.galleryUrls?.[0] ||
+    "/exotica-entrance-gate.jpg";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.locationMapUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Samandur Village, Kasaba Hobli, Anekal, Bengaluru, Karnataka");
+
+  const totalAcres = sanityData?.totalAcres?.trim() || "5 Acre 15.08 Guntas";
+  const totalUnits = sanityData?.totalUnits?.trim() || "Upcoming Plots";
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box matching Dashboard Card */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                <img
+                  src={displayLogo || "/florenza-logo.svg"}
+                  alt={sanityData?.name || "FLORENZA"}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus mb-2 sm:mb-3">
+              {sanityData?.tagline || "AN EXCLUSIVE PLOTTED RETREAT IN ANEKAL"}
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[30px] xl:text-[36px] 2xl:text-[40px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Experience Tranquil Luxury at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">FLORENZA</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              {sanityData?.description || "Discover Guru Punvaanii FLORENZA at Samandur Village, Kasaba Hobli, Anekal, Bengaluru—a boutique plotted retreat spread across 5 Acre 15.08 Guntas. Find the space to create your dream home and experience tranquil luxury."}
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  Samandur Village, Kasaba Hobli, Anekal, Bengaluru.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore FLORENZA Button */}
+            <div className="mb-4 sm:mb-5">
+              <button
+                type="button"
+                onClick={() => onSelectTab("inventory")}
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore Florenza Plot Availability"
+              >
+                <span>Explore FLORENZA</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </button>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalAcres}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalUnits}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Boutique Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    Anekal Corridor
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Strategic Location</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    BMRDA & RERA
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE ARCHWAY CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={entranceGateSrc}
+            alt="Guru Punvaanii Florenza Grand Entrance Arch"
+          />
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED ON MOBILE, INTEGRATED DOCK ON DESKTOP) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 backdrop-blur-xl shadow-[0_-4px_25px_rgba(0,0,0,0.08)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="relative flex items-center justify-between w-full">
+          {/* Left scroll button for mobile / overflow */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+                            <div className="space-y-1 max-h-80 overflow-y-auto">
+                              {item.dropdownItems?.map((child) => {
+                                const ChildIcon = child.icon || resolveItemIcon(child.id, child.label, child.kind);
+                                return (
+                                  <button
+                                    key={child.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      if (child.src && (child.kind === "Document" || child.kind === "URL")) {
+                                        window.open(child.src, "_blank", "noopener,noreferrer");
+                                      } else {
+                                        onSelectTab(child.id);
+                                      }
+                                    }}
+                                    className="w-full text-left px-3 py-2.5 sm:py-2 rounded-xl text-[#292524] hover:bg-[#FAF7F2] hover:text-[#C26715] font-medium flex items-center gap-2.5 transition-colors cursor-pointer"
+                                  >
+                                    <ChildIcon className="size-3.5 sm:size-4 text-[#C26715]" />
+                                    <span className="whitespace-nowrap">{child.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (item.src && (item.kind === "Document" || item.kind === "URL") && item.id !== "inventory") {
+                            window.open(item.src, "_blank", "noopener,noreferrer");
+                          } else {
+                            onSelectTab(item.id);
+                          }
+                        }}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+
+
+interface EnsoLandingShowcaseProps {
+  onSelectTab: (tabId: string) => void;
+  sanityData?: any;
+  displayLogo?: string;
+  dynamicItems?: Item[];
+}
+
+function EnsoLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems }: EnsoLandingShowcaseProps) {
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+  const dropdownBtnRefs = useRef<Record<string, HTMLElement | null>>({});
+  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const landingScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = landingScrollRef.current;
+    if (el) {
+      const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+      setCanScrollLeft(hasOverflow && el.scrollLeft > 6);
+      setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = landingScrollRef.current;
+    if (!el) return;
+    const t = setTimeout(checkScroll, 100);
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      clearTimeout(t);
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [checkScroll]);
+
+  const handleScrollLeft = () => {
+    landingScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" });
+  };
+
+  const handleScrollRight = () => {
+    landingScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" });
+  };
+
+  const reraDocUrl =
+    sanityData?.sidebarNavigation?.find((it: any) => it.id?.toLowerCase().includes("rera") || it.label?.toLowerCase().includes("rera"))?.fileUrl ||
+    "https://cdn.sanity.io/files/60n3tu0m/production/fe146750fcd82f6cdf62830ae26ab51ec615ee35.pdf";
+
+  const fallbackNavItems: Item[] = useMemo(() => [
+    { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+    { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+    {
+      id: "gallery",
+      label: "Visual Gallery",
+      kind: "Dropdown",
+      icon: ImageIcon,
+      dropdownItems: [
+        { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon },
+        { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon },
+      ],
+    },
+    {
+      id: "walkthrough",
+      label: "Virtual Explore",
+      kind: "Dropdown",
+      icon: Video,
+      dropdownItems: [
+        { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video },
+      ],
+    },
+    {
+      id: "layout",
+      label: "Layout",
+      kind: "Dropdown",
+      icon: Layers,
+      dropdownItems: [
+        { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map },
+      ],
+    },
+    { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+    { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck, src: reraDocUrl },
+  ], [reraDocUrl]);
+
+  const navItems = useMemo(() => {
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
+
+  const openDropdown = (id: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    const el = dropdownBtnRefs.current[id];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const menuWidth = 240;
+      let left = rect.left + rect.width / 2 - menuWidth / 2;
+      left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
+      setDropdownPos({
+        bottom: Math.max(16, window.innerHeight - rect.top + 8),
+        left,
+      });
+    }
+    setOpenDropdownId(id);
+  };
+
+  const closeDropdown = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdownId(null);
+    }, 200);
+  };
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (openDropdownId) {
+        const btn = dropdownBtnRefs.current[openDropdownId];
+        if (btn && !btn.contains(target)) {
+          setOpenDropdownId(null);
+        }
+      }
+    };
+    const handleWindowClose = () => {
+      setOpenDropdownId(null);
+    };
+
+    if (openDropdownId) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+      window.addEventListener("scroll", handleWindowClose, true);
+      window.addEventListener("resize", handleWindowClose);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      window.removeEventListener("scroll", handleWindowClose, true);
+      window.removeEventListener("resize", handleWindowClose);
+      if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    };
+  }, [openDropdownId]);
+
+  const entranceGateSrc =
+    sanityData?.heroImageUrl ||
+    sanityData?.heroImage?.asset?.url ||
+    sanityData?.galleryUrls?.[0] ||
+    "/elegance-villa.jpg";
+
+  const heroBgSrc =
+    (typeof ekaHeroBgImg === "string" ? ekaHeroBgImg : (ekaHeroBgImg as any)?.default) ||
+    "/eka-hero-bg.jpg";
+
+  const mapUrl =
+    sanityData?.googleMapsUrl ||
+    sanityData?.locationMapUrl ||
+    sanityData?.mapUrl ||
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Lingapura Village, Kasaba Hobli, Anekal, Bengaluru, Karnataka");
+
+  const totalAcres = sanityData?.totalAcres || "5 ACRE 00 GUNTAS";
+  const totalUnits = sanityData?.totalUnits ? `${sanityData.totalUnits}` : "Upcoming Plots";
+
+  return (
+    <div className="relative min-h-full w-full flex flex-col justify-between bg-[#FAF7F2] text-[#1C1917] selection:bg-[#C26715] selection:text-white font-roboto overflow-x-hidden touch-pan-y pb-18 sm:pb-20">
+
+      {/* Brand Background Texture Layer (Architectural Villa & Lotus Artwork) */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={heroBgSrc}
+          alt=""
+          className="w-full h-full object-cover object-center"
+        />
+        {/* Soft wash overlay so text, stats and buttons maintain high legibility */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/92 via-[#FAF7F2]/75 sm:via-[#FAF7F2]/45 to-transparent pointer-events-none" />
+      </div>
+
+      {/* 1. MAIN HERO SECTION (2 COLUMNS) */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-3.5 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-4 pb-4 sm:pt-6 sm:pb-6 lg:pt-6 lg:pb-6 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 2xl:gap-16 items-center w-full">
+
+          {/* LEFT COLUMN: BRANDING, TITLE, METRICS & BUTTONS */}
+          <div className="lg:col-span-5 xl:col-span-5 2xl:col-span-5 flex flex-col justify-center items-start text-left">
+
+            {/* Top Project Tag & Brand Badges (Prominent, Large Logos - Left Aligned) */}
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
+              {/* Guru Punvaanii Corporate Logo */}
+              <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
+                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+              </div>
+
+              <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
+
+              {/* Project Logo Box matching Dashboard Card */}
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+                <img
+                  src={displayLogo || "/enso-logo.png"}
+                  alt={sanityData?.name || "ENSO"}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus mb-2 sm:mb-3">
+              {sanityData?.tagline || "A SERENE ZEN-INSPIRED PLOTTED RETREAT IN ANEKAL"}
+            </div>
+
+            {/* Headline — Playfair Display (Primary Heading) */}
+            <h1 className="font-playfair text-2xl sm:text-3xl lg:text-[30px] xl:text-[36px] 2xl:text-[40px] font-extrabold text-[#1C1917] leading-[1.18] tracking-tight mb-2 sm:mb-3">
+              {sanityData?.headingLine1 || "Experience Mindful Living at"}<br />
+              {sanityData?.headingLine2 || <>Guru Punvaanii <span className="text-[#C26715] font-black">ENSO</span></>}
+            </h1>
+
+            {/* Subtitle — Roboto (Body Text) */}
+            <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
+              {sanityData?.description || "Discover Guru Punvaanii ENSO at Lingapura Village, Kasaba Hobli, Anekal, Bengaluru—a 5-acre Zen-inspired plotted sanctuary designed for harmony, balance, and mindful living. Find the space to create your dream home and experience tranquil luxury."}
+            </p>
+
+            {/* Location row — Clean single line with MapPin */}
+            <div className="mb-4 sm:mb-4.5">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#1C1917] hover:text-[#C26715] font-semibold transition-colors cursor-pointer group font-roboto"
+                title="Click to open location in Google Maps"
+              >
+                <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
+                <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
+                  Lingapura Village, Kasaba Hobli, Anekal, Bengaluru.
+                </span>
+              </a>
+            </div>
+
+            {/* Explore ENSO Button */}
+            <div className="mb-4 sm:mb-5">
+              <button
+                type="button"
+                onClick={() => onSelectTab("inventory")}
+                className="group inline-flex items-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] text-white font-bold text-xs sm:text-sm tracking-wide shadow-[0_8px_20px_-4px_rgba(194,103,21,0.4)] hover:shadow-[0_12px_24px_-4px_rgba(194,103,21,0.5)] transition-all duration-200 cursor-pointer active:scale-95"
+                title="Explore ENSO Plot Availability"
+              >
+                <span>Explore ENSO</span>
+                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
+              </button>
+            </div>
+
+            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
+            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalAcres}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    {totalUnits}
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Zen-Themed Plots</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    Anekal Corridor
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Strategic Location</div>
+                </div>
+                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
+                    BMRDA & RERA
+                  </div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: HERO VIDEO OR ENSO SANCTUARY CARD */}
+          <LandingHeroMediaCard
+            sanityData={sanityData}
+            fallbackImageSrc={entranceGateSrc}
+            alt="Guru Punvaanii ENSO Sanctuary"
+          />
+
+        </div>
+      </main>
+
+      {/* 3. BOTTOM NAVIGATION BAR (FIXED ON MOBILE, INTEGRATED DOCK ON DESKTOP) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-[#EBE4D8] bg-[#FDFBF7]/95 backdrop-blur-xl shadow-[0_-4px_25px_rgba(0,0,0,0.08)] shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="relative flex items-center justify-between w-full">
+          {/* Left scroll button for mobile / overflow */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={handleScrollLeft}
+              aria-label="Scroll left"
+              className="absolute left-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+
+          <div
+            ref={landingScrollRef}
+            className="w-full px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 overflow-x-auto lg:overflow-visible scrollbar-none py-0.5 sm:py-0 touch-pan-x"
+          >
+            <nav className="flex items-center justify-between min-w-max w-full text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              {/* 0. Dashboard */}
+              <Link
+                to="/"
+                className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                title="Back to All Projects Dashboard"
+              >
+                <LayoutDashboard className="size-3.5 sm:size-4 text-[#78716C]" />
+                <span>Dashboard</span>
+              </Link>
+
+              {/* Dynamic Items from Sanity */}
+              {navItems.map((item, idx) => {
+                const Icon = item.icon || resolveItemIcon(item.id, item.label, item.kind);
+                const isDropdown = item.dropdownItems && item.dropdownItems.length > 0;
+                const isOpen = openDropdownId === item.id;
+
+                return (
+                  <Fragment key={item.id || idx}>
+                    <div className="h-4 w-px bg-[#E5DFD3] shrink-0" />
+                    {isDropdown ? (
+                      <div
+                        className="relative flex-none lg:flex-1 flex items-center justify-center"
+                        ref={(el) => {
+                          dropdownBtnRefs.current[item.id] = el;
+                        }}
+                        onMouseEnter={() => openDropdown(item.id)}
+                        onMouseLeave={closeDropdown}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) setOpenDropdownId(null);
+                            else openDropdown(item.id);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 transition-colors cursor-pointer",
+                            isOpen ? "text-[#C26715] font-bold" : "hover:text-[#C26715]"
+                          )}
+                        >
+                          <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-[#78716C] transition-transform duration-200",
+                              isOpen && "rotate-180 text-[#C26715]"
+                            )}
+                          />
+                        </button>
+
+                        {isOpen && dropdownPos && (
+                          <div
+                            onMouseEnter={() => {
+                              if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                            }}
+                            onMouseLeave={closeDropdown}
+                            style={{
+                              bottom: typeof window !== "undefined" && window.innerWidth < 640 ? 56 : dropdownPos.bottom,
+                              left: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : dropdownPos.left,
+                              right: typeof window !== "undefined" && window.innerWidth < 640 ? 12 : undefined,
+                              width: typeof window !== "undefined" && window.innerWidth < 640 ? "calc(100% - 24px)" : undefined,
+                            }}
+                            className="fixed sm:min-w-[220px] sm:max-w-xs rounded-2xl bg-white border border-[#E5DFD3] shadow-[0_15px_45px_rgba(0,0,0,0.22)] p-2 z-[9999] text-xs text-[#292524] animate-in fade-in slide-in-from-bottom-2 sm:zoom-in-95 duration-150"
+                          >
+                            <div className="space-y-1 max-h-80 overflow-y-auto">
+                              {item.dropdownItems?.map((child) => {
+                                const ChildIcon = child.icon || resolveItemIcon(child.id, child.label, child.kind);
+                                return (
+                                  <button
+                                    key={child.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenDropdownId(null);
+                                      onSelectTab(child.id);
+                                    }}
+                                    className="w-full text-left px-3 py-2.5 sm:py-2 rounded-xl text-[#292524] hover:bg-[#FAF7F2] hover:text-[#C26715] font-medium flex items-center gap-2.5 transition-colors cursor-pointer"
+                                  >
+                                    <ChildIcon className="size-3.5 sm:size-4 text-[#C26715]" />
+                                    <span className="whitespace-nowrap">{child.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelectTab(item.id)}
+                        className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
+                      >
+                        <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
+                        <span className="whitespace-nowrap">{item.label}</span>
+                      </button>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right scroll button for mobile / overflow */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={handleScrollRight}
+              aria-label="Scroll right"
+              className="absolute right-1 z-20 flex lg:hidden items-center justify-center size-7 rounded-full bg-white/95 border border-[#E5DFD3] text-[#78716C] shadow-md hover:text-[#C26715] transition-all cursor-pointer"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 interface EkaBottomNavDockProps {
   activeId: string;
   onSelectTab: (tabId: string) => void;
@@ -7218,6 +8718,126 @@ function EkaBottomNavDock({ activeId, onSelectTab, dynamicItems, targetId }: Eka
   const [canScrollRight, setCanScrollRight] = useState(false);
 
   const fallbackNavItems: Item[] = useMemo(() => {
+    if (targetId?.toLowerCase().includes("enso") || targetId?.toLowerCase().includes("b648a78d")) {
+      return [
+        { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+        { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+        {
+          id: "gallery",
+          label: "Visual Gallery",
+          kind: "Dropdown",
+          icon: ImageIcon,
+          dropdownItems: [
+            { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon },
+            { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon },
+          ],
+        },
+        {
+          id: "walkthrough",
+          label: "Virtual Explore",
+          kind: "Dropdown",
+          icon: Video,
+          dropdownItems: [
+            { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video },
+          ],
+        },
+        {
+          id: "layout",
+          label: "Layout",
+          kind: "Dropdown",
+          icon: Layers,
+          dropdownItems: [
+            { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map },
+          ],
+        },
+        { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+        {
+          id: "rera",
+          label: "RERA Certificate",
+          kind: "Document",
+          icon: ShieldCheck,
+          src: "https://cdn.sanity.io/files/60n3tu0m/production/fe146750fcd82f6cdf62830ae26ab51ec615ee35.pdf",
+        },
+      ];
+    }
+    if (targetId?.toLowerCase().includes("florenza") || targetId?.toLowerCase().includes("floreza") || targetId?.toLowerCase().includes("d714495d")) {
+      return [
+        { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+        { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+        {
+          id: "gallery",
+          label: "Visual Gallery",
+          kind: "Dropdown",
+          icon: ImageIcon,
+          dropdownItems: [
+            { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon },
+            { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon },
+          ],
+        },
+        {
+          id: "walkthrough",
+          label: "Virtual Explore",
+          kind: "Dropdown",
+          icon: Video,
+          dropdownItems: [
+            { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video },
+          ],
+        },
+        {
+          id: "layout",
+          label: "Layout",
+          kind: "Dropdown",
+          icon: Layers,
+          dropdownItems: [
+            { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map },
+          ],
+        },
+        { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+        {
+          id: "rera",
+          label: "RERA Certificate",
+          kind: "Document",
+          icon: ShieldCheck,
+          src: "https://cdn.sanity.io/files/60n3tu0m/production/db187f608d6dc0f6aa5e1dab3dfd14a0bd27f690.pdf",
+        },
+      ];
+    }
+    if (targetId?.toLowerCase().includes("kumbalgodu") || targetId?.toLowerCase().includes("prangan") || targetId?.toLowerCase().includes("354c6f25")) {
+      return [
+        { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+        { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+        {
+          id: "gallery",
+          label: "Visual Gallery",
+          kind: "Dropdown",
+          icon: ImageIcon,
+          dropdownItems: [
+            { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon },
+            { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon },
+          ],
+        },
+        {
+          id: "walkthrough",
+          label: "Virtual Explore",
+          kind: "Dropdown",
+          icon: Video,
+          dropdownItems: [
+            { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video },
+          ],
+        },
+        {
+          id: "layout",
+          label: "Layout",
+          kind: "Dropdown",
+          icon: Layers,
+          dropdownItems: [
+            { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map },
+          ],
+        },
+        { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+        { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+      ];
+    }
     if (targetId?.toLowerCase() === "eureka") {
       return [
         { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
@@ -7468,19 +9088,16 @@ function EkaBottomNavDock({ activeId, onSelectTab, dynamicItems, targetId }: Eka
           { id: "rera-phase-3", label: "Phase 3 RERA Certificate", kind: "Document", icon: ShieldCheck },
         ],
       },
-      { id: "one-pager", label: "One Pager", kind: "Document", icon: FileText },
+      { id: "Overview", label: "Overview", kind: "Document", icon: FileText },
       { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
       { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
     ];
   }, [targetId]);
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const checkScroll = useCallback(() => {
     const el = scrollRef.current;
@@ -7781,31 +9398,160 @@ function EkaMobileNavDrawer({
   const isEtash = targetId?.toLowerCase() === "etash" || targetId?.toLowerCase() === "etasha";
   const isEkansh = targetId?.toLowerCase() === "ekansh";
   const isSpn = targetId?.toLowerCase() === "spn";
+  const isEnso = targetId?.toLowerCase() === "enso" || targetId?.toLowerCase().includes("enso") || targetId?.toLowerCase().includes("b648a78d");
+  const isFlorenza = targetId?.toLowerCase().includes("florenza") || targetId?.toLowerCase().includes("floreza") || targetId?.toLowerCase().includes("d714495d");
+  const isKumbalgodu = targetId?.toLowerCase() === "prangan" || targetId?.toLowerCase().includes("prangan") || targetId?.toLowerCase().includes("kumbalgodu") || targetId?.toLowerCase().includes("354c6f25");
   const projectName = sanityData?.name || (
-    isEtash ? "Guru Punvaanii Etasha" :
-      isEkansh ? "Guru Punvaanii Ekansh" :
-        isSpn ? "Guru Punvaanii SPN" :
-          isShyam ? "Guru Punvaanii Shyam Residency" :
-            isElegance ? "Guru Punvaanii Elegance" :
-              isExotica ? "Guru Punvaanii Exotica" :
-                isErnika ? "Guru Punvaanii Ernika" :
-                  isEureka ? "Guru Punvaanii Eureka" :
-                    "Guru Punvaanii EKA"
+    isEnso ? "Guru Punvaanii ENSO" :
+      isFlorenza ? "Guru Punvaanii Florenza" :
+        isKumbalgodu ? "Guru Punvaanii Prangan" :
+          isEtash ? "Guru Punvaanii Etasha" :
+            isEkansh ? "Guru Punvaanii Ekansh" :
+              isSpn ? "Guru Punvaanii SPN" :
+                isShyam ? "Guru Punvaanii Shyam Residency" :
+                  isElegance ? "Guru Punvaanii Elegance" :
+                    isExotica ? "Guru Punvaanii Exotica" :
+                      isErnika ? "Guru Punvaanii Ernika" :
+                        isEureka ? "Guru Punvaanii Eureka" :
+                          "Guru Punvaanii EKA"
   );
   const shortName = (
-    isEtash ? "ETASHA" :
-      isEkansh ? "EKANSH" :
-        isSpn ? "SPN" :
-          isShyam ? "SHYAM RESIDENCY" :
-            isElegance ? "ELEGANCE" :
-              isExotica ? "EXOTICA" :
-                isErnika ? "ERNIKA" :
-                  isEureka ? "EUREKA" :
-                    "EKA"
+    isEnso ? "ENSO" :
+      isFlorenza ? "FLORENZA" :
+        isKumbalgodu ? "PRANGAN" :
+          isEtash ? "ETASHA" :
+            isEkansh ? "EKANSH" :
+              isSpn ? "SPN" :
+                isShyam ? "SHYAM RESIDENCY" :
+                  isElegance ? "ELEGANCE" :
+                    isExotica ? "EXOTICA" :
+                      isErnika ? "ERNIKA" :
+                        isEureka ? "EUREKA" :
+                          "EKA"
   );
 
   const fallbackNavItems: Item[] = useMemo(
     () => {
+      if (isEnso) {
+        return [
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+          { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+          {
+            id: "gallery",
+            label: "Visual Gallery",
+            kind: "Dropdown",
+            icon: ImageIcon,
+            dropdownItems: [
+              { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon },
+              { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon },
+            ],
+          },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video },
+            ],
+          },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map },
+            ],
+          },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+          {
+            id: "rera",
+            label: "RERA Certificate",
+            kind: "Document",
+            icon: ShieldCheck,
+            src: "https://cdn.sanity.io/files/60n3tu0m/production/fe146750fcd82f6cdf62830ae26ab51ec615ee35.pdf",
+          },
+        ];
+      }
+      if (isFlorenza) {
+        return [
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+          { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+          {
+            id: "gallery",
+            label: "Visual Gallery",
+            kind: "Dropdown",
+            icon: ImageIcon,
+            dropdownItems: [
+              { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon },
+              { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon },
+            ],
+          },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video },
+            ],
+          },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map },
+            ],
+          },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+          {
+            id: "rera",
+            label: "RERA Certificate",
+            kind: "Document",
+            icon: ShieldCheck,
+            src: "https://cdn.sanity.io/files/60n3tu0m/production/db187f608d6dc0f6aa5e1dab3dfd14a0bd27f690.pdf",
+          },
+        ];
+      }
+      if (isKumbalgodu) {
+        return [
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
+          { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin },
+          {
+            id: "gallery",
+            label: "Visual Gallery",
+            kind: "Dropdown",
+            icon: ImageIcon,
+            dropdownItems: [
+              { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon },
+              { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon },
+            ],
+          },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video },
+            ],
+          },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map },
+            ],
+          },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
+          { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck },
+        ];
+      }
       if (isEureka) {
         return [
           { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid },
@@ -7982,21 +9728,18 @@ function EkaMobileNavDrawer({
             { id: "rera-phase-3", label: "Phase 3 RERA Certificate", kind: "Document", icon: ShieldCheck },
           ],
         },
-        { id: "one-pager", label: "One Pager", kind: "Document", icon: FileText },
+        { id: "Overview", label: "Overview", kind: "Document", icon: FileText },
         { id: "brochure", label: "Brochure", kind: "Document", icon: Download },
         { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
       ];
     },
-    [isExotica, isErnika, isEureka]
+    [isExotica, isErnika, isEureka, isKumbalgodu, isFlorenza]
   );
 
   const navItems = useMemo(() => {
-    if (dynamicItems && dynamicItems.length > 0) {
-      const filtered = dynamicItems.filter((it) => it.id !== "landing");
-      if (filtered.length > 0) return filtered;
-    }
-    return fallbackNavItems;
-  }, [dynamicItems, fallbackNavItems]);
+    if (!dynamicItems || dynamicItems.length === 0) return [];
+    return dynamicItems.filter((it) => it.id !== "landing");
+  }, [dynamicItems]);
 
   const mapUrl =
     sanityData?.googleMapsUrl ||
@@ -8247,7 +9990,20 @@ function IndexComponentInner() {
     targetId.toLowerCase() === "etash" ||
     targetId.toLowerCase() === "etasha" ||
     targetId.toLowerCase() === "ekansh" ||
-    targetId.toLowerCase() === "spn";
+    targetId.toLowerCase() === "spn" ||
+    targetId.toLowerCase() === "kumbalgodu" ||
+    targetId.toLowerCase().includes("kumbalgodu") ||
+    targetId.toLowerCase() === "prangan" ||
+    targetId.toLowerCase().includes("prangan") ||
+    targetId.toLowerCase().includes("354c6f25") ||
+    targetId.toLowerCase() === "florenza" ||
+    targetId.toLowerCase() === "floreza" ||
+    targetId.toLowerCase().includes("florenza") ||
+    targetId.toLowerCase().includes("floreza") ||
+    targetId.toLowerCase().includes("d714495d") ||
+    targetId.toLowerCase() === "enso" ||
+    targetId.toLowerCase().includes("enso") ||
+    targetId.toLowerCase().includes("b648a78d");
   const [open, setOpen] = useState(isShowcaseProject ? false : true);
   const [sanityData, setSanityData] = useState<any>(null);
 
@@ -8392,6 +10148,10 @@ function IndexComponentInner() {
       }
     }
 
+    if (targetItem?.src && isGoogleMapsExternalUrl(targetItem.src)) {
+      window.open(targetItem.src, "_blank", "noopener,noreferrer");
+    }
+
     trackEvent("tab_view", { tab: tabId, projectId: targetId });
     setActiveId(tabId);
     setOpen(false);
@@ -8436,21 +10196,60 @@ function IndexComponentInner() {
       displayLogo = spnLogoPng;
     }
   }
+  if (targetId.toLowerCase().includes("kumbalgodu") || targetId.toLowerCase().includes("prangan") || targetId.toLowerCase().includes("354c6f25")) {
+    if (!sanityData?.logoUrl || String(sanityData.logoUrl).includes("ernika-logo")) {
+      displayLogo = "/prangan-logo.png";
+    }
+  }
+  if (targetId.toLowerCase().includes("florenza") || targetId.toLowerCase().includes("floreza") || targetId.toLowerCase().includes("d714495d")) {
+    if (!sanityData?.logoUrl || String(sanityData.logoUrl).includes("ernika-logo")) {
+      displayLogo = "/florenza-logo.svg";
+    }
+  }
+  if (targetId.toLowerCase().includes("enso") || targetId.toLowerCase().includes("b648a78d")) {
+    if (!sanityData?.logoUrl || String(sanityData.logoUrl).includes("ernika-logo")) {
+      displayLogo = "/enso-logo.png";
+    }
+  }
 
   useEffect(() => {
+    setSanityData(null);
+    const tidLower = targetId.toLowerCase();
+    const candidateIds = [
+      `project-${targetId}`,
+      targetId,
+      `drafts.project-${targetId}`,
+      `drafts.${targetId}`,
+    ];
+    if (tidLower === "shyam-residency" || tidLower === "shyam_residency") {
+      candidateIds.push("project-shyam_residency", "drafts.project-shyam_residency");
+    } else if (tidLower === "etash" || tidLower === "etasha") {
+      candidateIds.push("09637815-1122-4b6e-bd54-c94ac7760a08", "drafts.09637815-1122-4b6e-bd54-c94ac7760a08");
+    } else if (tidLower === "spn") {
+      candidateIds.push("7da34c5f-83f4-4954-aef8-67ceba5fda9b", "drafts.7da34c5f-83f4-4954-aef8-67ceba5fda9b");
+    } else if (tidLower.includes("kumbalgodu") || tidLower.includes("prangan") || tidLower.includes("354c6f25")) {
+      candidateIds.push("354c6f25-b781-46fb-b169-a300751fdf83", "drafts.354c6f25-b781-46fb-b169-a300751fdf83");
+    } else if (tidLower.includes("florenza") || tidLower.includes("floreza") || tidLower.includes("d714495d")) {
+      candidateIds.push("d714495d-2093-405d-8ba5-6e42f0244400", "drafts.d714495d-2093-405d-8ba5-6e42f0244400");
+    } else if (tidLower.includes("enso") || tidLower.includes("b648a78d")) {
+      candidateIds.push("b648a78d-a485-468c-a671-d212cd18ddcf", "drafts.b648a78d-a485-468c-a671-d212cd18ddcf");
+    }
+    const idListLiteral = candidateIds.map((id) => `"${id}"`).join(", ");
+
+    let cancelled = false;
     import('@/lib/sanity').then(({ sanityClient, urlFor }) => {
       sanityClient.fetch(`*[_type == "project" && (
-        _id == "project-${targetId}" ||
-        _id == "${targetId}" ||
-        _id == "drafts.project-${targetId}" ||
-        _id == "drafts.${targetId}" ||
+        _id in [${idListLiteral}] ||
         slug.current == "${targetId}" ||
-        experienceUrl == "/${targetId}" ||
-        experienceUrl == "${targetId}" ||
+        experienceUrl in ["/${targetId}", "${targetId}"] ||
         lower(name) == lower("${targetId}") ||
-        name match "${targetId}*"
-      )][0]{
+        (("${targetId}" match "*kumbalgodu*" || "${targetId}" match "*prangan*") && (lower(name) in ["kumbalgodu", "prangan"])) ||
+        (("${targetId}" match "*florenza*" || "${targetId}" match "*floreza*") && (lower(name) in ["florenza", "floreza"])) ||
+        ("${targetId}" match "*enso*" && lower(name) == "enso")
+      )] | order(select(_id in path("drafts.**") => 0, 1) asc)[0]{
         ...,
+        "heroVideoFileUrl": heroVideo.asset->url,
+        "logoImageUrl": logoImage.asset->url,
         galleryUploads[]{
           "url": asset->url,
           title
@@ -8484,8 +10283,11 @@ function IndexComponentInner() {
           }
         }
       }`).then(data => {
+        if (cancelled) return;
         if (data) {
-          if (typeof data.logoUrl === 'object' && data.logoUrl?.asset) {
+          if (data.logoImageUrl) {
+            data.logoUrl = data.logoImageUrl;
+          } else if (typeof data.logoUrl === 'object' && data.logoUrl?.asset) {
             try {
               data.logoUrl = urlFor(data.logoUrl).url();
             } catch { }
@@ -8494,6 +10296,9 @@ function IndexComponentInner() {
         }
       }).catch(err => console.error(err));
     });
+    return () => {
+      cancelled = true;
+    };
   }, [targetId]);
 
   useEffect(() => {
@@ -8521,6 +10326,35 @@ function IndexComponentInner() {
       }
     }
   }, [sanityData, targetId]);
+
+  const isGoogleMapsExternalUrl = (url?: string) => {
+    if (!url) return false;
+    const lower = url.toLowerCase();
+    const isGmaps =
+      lower.includes("maps.app.goo.gl") ||
+      lower.includes("goo.gl/maps") ||
+      lower.includes("google.com/maps") ||
+      lower.includes("google.co.in/maps") ||
+      lower.includes("maps.google.com");
+    if (!isGmaps) return false;
+    return !lower.includes("/maps/embed") && !lower.includes("output=embed");
+  };
+
+  const getGoogleMapsEmbedUrl = (url: string, fallbackQuery: string) => {
+    const coordMatch = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (coordMatch?.[1] && coordMatch?.[2]) {
+      return `https://maps.google.com/maps?q=${coordMatch[1]},${coordMatch[2]}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+    }
+    try {
+      const parsed = new URL(url);
+      const q = parsed.searchParams.get("q") || parsed.searchParams.get("query");
+      if (q) {
+        return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      }
+    } catch { }
+    const query = fallbackQuery.trim() || "Guru Punvaanii Bengaluru";
+    return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  };
 
   const getEmbedUrl = (url: string) => {
     if (!url) return url;
@@ -8612,9 +10446,66 @@ function IndexComponentInner() {
       return map;
     };
 
-    const enhanceEkaItems = (baseItems: Item[]): Item[] => {
+    function enhanceEkaItems(baseItems: Item[]): Item[] {
       if (targetId.toLowerCase() !== "eka") return baseItems;
       let items = [...baseItems];
+
+      // If Sanity did not supply a full custom sidebarNavigation, provide all of EKA's complete navigation items
+      if (items.length <= 1) {
+        items = [
+          { id: "landing", label: "Home", kind: "Landing" as const, icon: Home, src: "" },
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: sanityData?.inventoryUrl || "https://eka-inventory.gurupunvaanii.com/" },
+          {
+            id: "proximity",
+            label: "Location",
+            kind: "Dropdown",
+            icon: MapPin,
+            dropdownItems: [
+              { id: "proximity-landmarks", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: sanityData?.proximityUrl || "https://eka-proximities.gurupunvaanii.com/" },
+              { id: "proximity-map", label: "Google Route Map", kind: "URL", icon: MapPin, src: sanityData?.googleMapsUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Guru Punvaanii EKA, Anekal - Hosur Road, Bengaluru") },
+            ],
+          },
+          { id: "gallery", label: "Visual Gallery", kind: "Gallery", icon: ImageIcon, src: "https://projects.gurupunvaanii.com/eka-preview.jpg", images: ["https://projects.gurupunvaanii.com/eka-preview.jpg"] },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-3d", label: "Virtual Tour", kind: "URL", icon: Video, src: "https://eka-virtualtour.gurupunvaanii.com/" },
+              { id: "walkthrough-drone", label: "Drone View", kind: "URL", icon: Video, src: "https://eka-droneview.gurupunvaanii.com/" },
+            ],
+          },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-combined", label: "Combined Master Layout", kind: "Document", icon: Layers, src: "https://cdn.sanity.io/files/60n3tu0m/production/07a4a98a0d927a44a6eaae11267b14c330f622bf.pdf" },
+              { id: "layout-phase-1", label: "Phase 1 Layout", kind: "Document", icon: Map, src: "https://cdn.sanity.io/files/60n3tu0m/production/7b58c7e62a134a938c41f71dfbc6259048a1c93a.pdf" },
+              { id: "layout-phase-2", label: "Phase 2 Layout", kind: "Document", icon: Map, src: "https://cdn.sanity.io/files/60n3tu0m/production/cf56187514aeb0f6e594cf55006b5280b1827bfa.pdf" },
+              { id: "layout-phase-3", label: "Phase 3 Layout", kind: "Document", icon: Map, src: "https://cdn.sanity.io/files/60n3tu0m/production/a479ff73d1264c7fe0d01d14bdfc972dfa450537.pdf" },
+            ],
+          },
+          {
+            id: "rera",
+            label: "RERA Certificate",
+            kind: "Dropdown",
+            icon: ShieldCheck,
+            dropdownItems: [
+              { id: "rera-phase-1", label: "Phase 1 RERA Certificate", kind: "Document", icon: ShieldCheck, src: "https://cdn.sanity.io/files/60n3tu0m/production/d30b665fa9cf4514f7d4e55546fe163e77864f17.pdf" },
+              { id: "rera-phase-2", label: "Phase 2 RERA Certificate", kind: "Document", icon: ShieldCheck, src: "https://cdn.sanity.io/files/60n3tu0m/production/122cb43b0eb61e967a1599385bfb3e1f5926ec0e.pdf" },
+              { id: "rera-phase-3", label: "Phase 3 RERA Certificate", kind: "Document", icon: ShieldCheck, src: "https://cdn.sanity.io/files/60n3tu0m/production/8e95267a544c74070a7dfce73f4aeae2bf878d6b.pdf" },
+            ],
+          },
+          { id: "Overview", label: "Overview", kind: "Document", icon: FileText, src: "https://cdn.sanity.io/files/60n3tu0m/production/f3e8f85f5e27a94be232a9c37ae836ce2bfefd29.pdf" },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download, src: "https://cdn.sanity.io/files/60n3tu0m/production/89b1424d9c054f7678508e8b61c74ad6be0c3ea1.pdf" },
+          { id: "testimonial", label: "Testimonials", kind: "VideoSlider", icon: Quote },
+        ];
+        return items;
+      }
+
       if (!items.some(it => it.id === "landing")) {
         items.unshift({
           id: "landing",
@@ -8644,9 +10535,9 @@ function IndexComponentInner() {
         });
       }
       return items;
-    };
+    }
 
-    const enhanceExoticaItems = (baseItems: Item[]): Item[] => {
+    function enhanceExoticaItems(baseItems: Item[]): Item[] {
       if (targetId.toLowerCase() !== "exotica") return baseItems;
       let items = [...baseItems];
       if (!items.some(it => it.id === "landing")) {
@@ -8668,9 +10559,9 @@ function IndexComponentInner() {
         });
       }
       return items;
-    };
+    }
 
-    const enhanceEleganceItems = (baseItems: Item[]): Item[] => {
+    function enhanceEleganceItems(baseItems: Item[]): Item[] {
       if (targetId.toLowerCase() !== "elegance") return baseItems;
       let items = [...baseItems];
       if (!items.some(it => it.id === "landing")) {
@@ -8692,9 +10583,9 @@ function IndexComponentInner() {
         });
       }
       return items;
-    };
+    }
 
-    const enhanceShyamItems = (baseItems: Item[]): Item[] => {
+    function enhanceShyamItems(baseItems: Item[]): Item[] {
       const isShyam = targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency";
       if (!isShyam) return baseItems;
       let items = [...baseItems];
@@ -8717,9 +10608,9 @@ function IndexComponentInner() {
         });
       }
       return items;
-    };
+    }
 
-    const enhanceEtashItems = (baseItems: Item[]): Item[] => {
+    function enhanceEtashItems(baseItems: Item[]): Item[] {
       const isEtash = targetId.toLowerCase() === "etash" || targetId.toLowerCase() === "etasha";
       if (!isEtash) return baseItems;
       let items = [...baseItems];
@@ -8742,9 +10633,9 @@ function IndexComponentInner() {
         });
       }
       return items;
-    };
+    }
 
-    const enhanceEkanshItems = (baseItems: Item[]): Item[] => {
+    function enhanceEkanshItems(baseItems: Item[]): Item[] {
       if (targetId.toLowerCase() !== "ekansh") return baseItems;
       let items = [...baseItems];
       if (!items.some(it => it.id === "landing")) {
@@ -8766,33 +10657,9 @@ function IndexComponentInner() {
         });
       }
       return items;
-    };
+    }
 
-    const enhanceSpnItems = (baseItems: Item[]): Item[] => {
-      if (targetId.toLowerCase() !== "spn") return baseItems;
-      let items = [...baseItems];
-      if (!items.some(it => it.id === "landing")) {
-        items.unshift({
-          id: "landing",
-          label: "Home",
-          kind: "Landing" as const,
-          icon: Home,
-          src: "",
-        });
-      }
-      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
-        items.splice(1, 0, {
-          id: "inventory",
-          label: "Plot Availability",
-          kind: "URL",
-          icon: LayoutGrid,
-          src: sanityData?.inventoryUrl || "https://gurupunvaanii.com/our-projects/residential/sankeshwar-padmavathi-nagar-plots-in-kolar/",
-        });
-      }
-      return items;
-    };
-
-    const enhanceErnikaItems = (baseItems: Item[]): Item[] => {
+    function enhanceErnikaItems(baseItems: Item[]): Item[] {
       if (targetId.toLowerCase() !== "ernika") return baseItems;
       let items = [...baseItems];
       if (!items.some(it => it.id === "landing")) {
@@ -8814,9 +10681,9 @@ function IndexComponentInner() {
         });
       }
       return items;
-    };
+    }
 
-    const enhanceEurekaItems = (baseItems: Item[]): Item[] => {
+    function enhanceEurekaItems(baseItems: Item[]): Item[] {
       if (targetId.toLowerCase() !== "eureka") return baseItems;
       let items = [...baseItems];
       if (!items.some(it => it.id === "landing")) {
@@ -8838,7 +10705,225 @@ function IndexComponentInner() {
         });
       }
       return items;
-    };
+    }
+
+    function enhanceKumbalgoduItems(baseItems: Item[]): Item[] {
+      const isKumbal =
+        targetId.toLowerCase() === "kumbalgodu" ||
+        targetId.toLowerCase().includes("kumbalgodu") ||
+        targetId.toLowerCase() === "prangan" ||
+        targetId.toLowerCase().includes("prangan") ||
+        targetId.toLowerCase().includes("354c6f25");
+      if (!isKumbal) return baseItems;
+      let items = [...baseItems];
+
+      // If Sanity did not supply a full custom sidebarNavigation, provide all complete navigation items
+      if (items.length <= 1) {
+        items = [
+          { id: "landing", label: "Home", kind: "Landing" as const, icon: Home, src: "" },
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: sanityData?.inventoryUrl || "" },
+          { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: sanityData?.proximityUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Kumbalgodu, Mysuru Road, Bengaluru, Karnataka") },
+          {
+            id: "gallery",
+            label: "Visual Gallery",
+            kind: "Dropdown",
+            icon: ImageIcon,
+            dropdownItems: [
+              { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon, src: "/exotica-entrance-gate.jpg", images: ["/exotica-entrance-gate.jpg"] },
+              { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon, src: "/exotica-aerial-view.jpg", images: ["/exotica-aerial-view.jpg"] },
+            ],
+          },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video, src: sanityData?.videoUrl || "" },
+            ],
+          },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map, src: sanityData?.masterPlanUrl || "" },
+            ],
+          },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download, src: sanityData?.brochureUrl || "" },
+          { id: "rera", label: "RERA Certificate", kind: "Document", icon: ShieldCheck, src: sanityData?.reraCertificateUrl || "" },
+        ];
+        return items;
+      }
+
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "",
+        });
+      }
+      return items;
+    }
+
+    function enhanceEnsoItems(baseItems: Item[]): Item[] {
+      const isEnso =
+        targetId.toLowerCase() === "enso" ||
+        targetId.toLowerCase().includes("enso") ||
+        targetId.toLowerCase().includes("b648a78d");
+      if (!isEnso) return baseItems;
+      let items = [...baseItems];
+
+      // If Sanity did not supply a full custom sidebarNavigation, provide all complete navigation items
+      if (items.length <= 1) {
+        items = [
+          { id: "landing", label: "Home", kind: "Landing" as const, icon: Home, src: "" },
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: sanityData?.inventoryUrl || "" },
+          { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: sanityData?.proximityUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Guru Punvaanii ENSO, Lingapura Village, Kasaba Hobli, Anekal, Bengaluru") },
+          {
+            id: "gallery",
+            label: "Visual Gallery",
+            kind: "Dropdown",
+            icon: ImageIcon,
+            dropdownItems: [
+              { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon, src: "/elegance-villa.jpg", images: ["/elegance-villa.jpg"] },
+              { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon, src: "/exotica-aerial-view.jpg", images: ["/exotica-aerial-view.jpg"] },
+            ],
+          },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video, src: sanityData?.videoUrl || "" },
+            ],
+          },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map, src: sanityData?.masterPlanUrl || "" },
+            ],
+          },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download, src: sanityData?.brochureUrl || "" },
+          {
+            id: "rera",
+            label: "RERA Certificate",
+            kind: "Document",
+            icon: ShieldCheck,
+            src: sanityData?.reraCertificateUrl || "https://cdn.sanity.io/files/60n3tu0m/production/fe146750fcd82f6cdf62830ae26ab51ec615ee35.pdf",
+          },
+        ];
+        return items;
+      }
+
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "",
+        });
+      }
+      return items;
+    }
+
+    function enhanceFlorenzaItems(baseItems: Item[]): Item[] {
+      const isFlorenza = targetId.toLowerCase().includes("florenza") || targetId.toLowerCase().includes("floreza") || targetId.toLowerCase().includes("d714495d");
+      if (!isFlorenza) return baseItems;
+      let items = [...baseItems];
+
+      // If Sanity did not supply a full custom sidebarNavigation, provide all complete navigation items
+      if (items.length <= 1) {
+        items = [
+          { id: "landing", label: "Home", kind: "Landing" as const, icon: Home, src: "" },
+          { id: "inventory", label: "Plot Availability", kind: "URL", icon: LayoutGrid, src: sanityData?.inventoryUrl || "" },
+          { id: "proximity", label: "Nearby Landmarks", kind: "URL", icon: MapPin, src: sanityData?.proximityUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Guru Punvaanii Florenza, Samandur Village, Kasaba Hobli, Anekal, Bengaluru") },
+          {
+            id: "gallery",
+            label: "Visual Gallery",
+            kind: "Dropdown",
+            icon: ImageIcon,
+            dropdownItems: [
+              { id: "gallery-arch", label: "Entrance Arch", kind: "Gallery", icon: ImageIcon, src: "/exotica-entrance-gate.jpg", images: ["/exotica-entrance-gate.jpg"] },
+              { id: "gallery-avenue", label: "Avenue & Layout", kind: "Gallery", icon: ImageIcon, src: "/exotica-aerial-view.jpg", images: ["/exotica-aerial-view.jpg"] },
+            ],
+          },
+          {
+            id: "walkthrough",
+            label: "Virtual Explore",
+            kind: "Dropdown",
+            icon: Video,
+            dropdownItems: [
+              { id: "walkthrough-tour", label: "Virtual Tour", kind: "URL", icon: Video, src: sanityData?.videoUrl || "" },
+            ],
+          },
+          {
+            id: "layout",
+            label: "Layout",
+            kind: "Dropdown",
+            icon: Layers,
+            dropdownItems: [
+              { id: "layout-master", label: "Master Layout Plan", kind: "Document", icon: Map, src: sanityData?.masterPlanUrl || "" },
+            ],
+          },
+          { id: "brochure", label: "Brochure", kind: "Document", icon: Download, src: sanityData?.brochureUrl || "" },
+          {
+            id: "rera",
+            label: "RERA Certificate",
+            kind: "Document",
+            icon: ShieldCheck,
+            src: sanityData?.reraCertificateUrl || "https://cdn.sanity.io/files/60n3tu0m/production/db187f608d6dc0f6aa5e1dab3dfd14a0bd27f690.pdf",
+          },
+        ];
+        return items;
+      }
+
+      if (!items.some(it => it.id === "landing")) {
+        items.unshift({
+          id: "landing",
+          label: "Home",
+          kind: "Landing" as const,
+          icon: Home,
+          src: "",
+        });
+      }
+      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
+        items.splice(1, 0, {
+          id: "inventory",
+          label: "Plot Availability",
+          kind: "URL",
+          icon: LayoutGrid,
+          src: sanityData?.inventoryUrl || "",
+        });
+      }
+      return items;
+    }
 
 
 
@@ -8846,8 +10931,14 @@ function IndexComponentInner() {
       const mappedNav = sanityData.sidebarNavigation.map((navItem: any) => {
         const Icon = IconMap[navItem.icon] || LayoutGrid;
 
-        // If Visual Gallery was saved as a flat item in older schema or Sanity, convert it to Dropdown
-        if (navItem.kind === "Gallery" && (navItem.id === "render" || navItem.id === "gallery" || (navItem.label && navItem.label.toLowerCase().includes("visual gallery")))) {
+        // Convert Visual Gallery placeholder item in-place (preserving Sanity's exact menu order)
+        const navIdLower = (navItem.id || "").toLowerCase();
+        const navLblLower = (navItem.label || "").toLowerCase();
+        const isGalleryPlaceholder =
+          (navItem.kind === "Gallery" && (navIdLower === "render" || navIdLower === "gallery" || navLblLower.includes("visual gallery"))) ||
+          (navItem.kind === "Dropdown" && (!navItem.dropdownItems || navItem.dropdownItems.length === 0) && (navIdLower === "gallery" || navIdLower === "render" || navLblLower.includes("visual gallery") || (navItem.src || "").toLowerCase().includes("gallery")));
+
+        if (isGalleryPlaceholder) {
           const realImgs = getRealImages();
           const threeDImgs = get3dImages();
 
@@ -9051,20 +11142,28 @@ function IndexComponentInner() {
           }
         }
 
-        if (navItem.kind === "VideoSlider" && sanityData?.testimonials?.length > 0) {
-          mappedVideos = sanityData.testimonials.map((t: any, i: number) => {
-            const rawUrl = t.url || "";
-            const match = rawUrl.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
-            const vId = match ? match[1] : rawUrl;
-            return {
-              id: `v${i}`,
-              title: t.title || `Testimonial ${i + 1}`,
-              type: rawUrl.toLowerCase().includes('.mp4') ? "local" : "youtube",
-              src: vId
-            };
-          });
-          if (!src && mappedVideos.length > 0) {
-            src = mappedVideos[0].src;
+        if (navItem.kind === "VideoSlider") {
+          const videoSources =
+            sanityData?.testimonials?.length > 0
+              ? sanityData.testimonials
+              : Array.isArray(navItem.dropdownItems)
+                ? navItem.dropdownItems.map((d: any) => ({ title: d.label, url: d.src || d.fileUrl }))
+                : [];
+          if (videoSources.length > 0) {
+            mappedVideos = videoSources.map((t: any, i: number) => {
+              const rawUrl = t.url || "";
+              const match = rawUrl.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
+              const vId = match ? match[1] : rawUrl;
+              return {
+                id: `v${i}`,
+                title: t.title || `Testimonial ${i + 1}`,
+                type: rawUrl.toLowerCase().includes('.mp4') ? "local" : "youtube",
+                src: vId
+              };
+            });
+            if (!src && mappedVideos.length > 0) {
+              src = mappedVideos[0].src;
+            }
           }
         }
 
@@ -9094,269 +11193,39 @@ function IndexComponentInner() {
         return Boolean(item.src && item.src !== "");
       });
 
-      const hasGalleryItem = filteredNav.some(
-        item => item.id === "gallery" || item.id === "render" || item.id === "real-images" ||
-          item.dropdownItems?.some(sub => sub.id === "render" || sub.id === "real-images" || sub.id === "gallery")
-      );
+      // Keep ONLY the exact Sanity menu items and order; only enrich existing Plot Availability URL if needed and prepend internal "landing" state
+      const normalizedSanityNav = filteredNav.map(item => {
+        if (isPlotOrInventory(item.id, item.label) && !item.src && sanityData?.inventoryUrl) {
+          return { ...item, src: sanityData.inventoryUrl };
+        }
+        return item;
+      });
 
-      if (!hasGalleryItem) {
-        const realImgs = getRealImages();
-        const threeDImgs = get3dImages();
-        const galleryChildren: Item[] = [];
-        if (realImgs.length > 0) {
-          galleryChildren.push({
-            id: "real-images",
-            label: "Real Footage",
-            kind: "Gallery",
-            icon: ImageIcon,
-            src: realImgs[0],
-            images: realImgs,
-            imageTitlesMap: getRealImageTitles()
-          });
-        }
-        if (threeDImgs.length > 0) {
-          galleryChildren.push({
-            id: "render",
-            label: "3D Renders",
-            kind: "Gallery",
-            icon: ImageIcon,
-            src: threeDImgs[0],
-            images: threeDImgs,
-            imageTitlesMap: get3dImageTitles()
-          });
-        }
-        if (galleryChildren.length > 0) {
-          const insertIdx = Math.min(2, filteredNav.length);
-          filteredNav.splice(insertIdx, 0, {
-            id: "gallery",
-            label: "Visual Gallery",
-            kind: "Dropdown",
-            icon: ImageIcon,
+      if (!normalizedSanityNav.some(it => it.id === "landing")) {
+        return [
+          {
+            id: "landing",
+            label: "Home",
+            kind: "Landing" as const,
+            icon: Home,
             src: "",
-            dropdownItems: galleryChildren
-          });
-        }
+          },
+          ...normalizedSanityNav,
+        ];
       }
-
-      if (filteredNav.length > 0) {
-        // Unbundle Brochure if nested inside Layouts dropdown
-        const unbundledNav: Item[] = [];
-        for (const it of filteredNav) {
-          if (it.id === "layout" && it.dropdownItems && it.dropdownItems.length > 0) {
-            const brochureChild = it.dropdownItems.find(sub => sub.id === "brochure" || (sub.label && sub.label.toLowerCase().includes("brochure")));
-            const otherChildren = it.dropdownItems.filter(sub => sub.id !== "brochure" && (!sub.label || !sub.label.toLowerCase().includes("brochure")));
-
-            if (brochureChild) {
-              if (otherChildren.length === 1) {
-                unbundledNav.push({
-                  ...otherChildren[0],
-                  id: "layout",
-                  label: otherChildren[0].label || "Approved Layout",
-                  icon: otherChildren[0].icon || Map,
-                });
-              } else if (otherChildren.length > 1) {
-                unbundledNav.push({
-                  ...it,
-                  dropdownItems: otherChildren,
-                });
-              }
-              unbundledNav.push({
-                id: "brochure",
-                label: brochureChild.label || "Brochure",
-                kind: brochureChild.kind || "Document",
-                icon: FileText,
-                src: brochureChild.src,
-              });
-              continue;
-            }
-          }
-          unbundledNav.push(it);
-        }
-        let nav = enhanceEkaItems(unbundledNav);
-        nav = enhanceExoticaItems(nav);
-        nav = enhanceErnikaItems(nav);
-        nav = enhanceEurekaItems(nav);
-        return nav;
-      }
+      return normalizedSanityNav;
     }
 
-    // Default fallback when Sanity sidebarNavigation is not set
-
-
-
-    const updatedItems = ITEMS.map(item => {
-      if (isPlotOrInventory(item.id, item.label)) {
-        return { ...item, src: sanityData?.inventoryUrl || (targetId === "ernika" ? item.src : "") };
-      }
-      if (item.id === "proximity") {
-        return { ...item, src: sanityData?.proximityUrl || (targetId === "ernika" ? item.src : "") };
-      }
-      if (item.id === "gallery") {
-        const realImgs = getRealImages();
-        const threeDImgs = get3dImages();
-
-        const filteredSubItems: Item[] = [];
-        if (realImgs.length > 0) {
-          filteredSubItems.push({
-            id: "real-images",
-            label: "Real Footage",
-            kind: "Gallery",
-            icon: ImageIcon,
-            src: realImgs[0],
-            images: realImgs,
-            imageTitlesMap: getRealImageTitles()
-          });
-        }
-        if (threeDImgs.length > 0) {
-          filteredSubItems.push({
-            id: "render",
-            label: "3D Renders",
-            kind: "Gallery",
-            icon: ImageIcon,
-            src: threeDImgs[0],
-            images: threeDImgs,
-            imageTitlesMap: get3dImageTitles()
-          });
-        }
-
-        return {
-          ...item,
-          dropdownItems: filteredSubItems
-        };
-      }
-      if (item.id === "walkthrough") {
-        const rawVideoUrl = sanityData?.videoUrl || (targetId === "ernika" ? "https://www.youtube.com/embed/VNnsHctRUx0?autoplay=1&loop=1&playlist=VNnsHctRUx0&rel=0" : "");
-        const rawConstrVideo = sanityData?.constructionVideoUrl || (targetId === "ernika" ? "https://www.youtube.com/embed/p8lf1kNTEJI?autoplay=1&loop=1&playlist=p8lf1kNTEJI&rel=0" : "");
-        const constrImgs = getConstructionImages();
-
-        const children: Item[] = [];
-        if (rawVideoUrl) {
-          const url = getEmbedUrl(rawVideoUrl);
-          const isMp4 = url.toLowerCase().includes('.mp4');
-          children.push({
-            id: "3d-video",
-            label: "3D Walkthrough",
-            kind: isMp4 ? "LocalVideo" : "URL",
-            icon: Video,
-            src: url
-          });
-        }
-        if (constrImgs.length > 0) {
-          children.push({
-            id: "2d-construction",
-            label: "Construction Updates",
-            kind: "Gallery",
-            icon: Tv,
-            src: constrImgs[0],
-            images: constrImgs,
-            imageTitlesMap: getConstructionImageTitles()
-          });
-        } else if (rawConstrVideo) {
-          const url = getEmbedUrl(rawConstrVideo);
-          const isMp4 = url.toLowerCase().includes('.mp4');
-          children.push({
-            id: "2d-construction",
-            label: "Construction Updates",
-            kind: isMp4 ? "LocalVideo" : "URL",
-            icon: Tv,
-            src: url
-          });
-        }
-
-        return {
-          ...item,
-          dropdownItems: children
-        };
-      }
-      if (item.id === "layout") {
-        const rawMaster = sanityData?.masterPlanUrl || (targetId === "ernika" ? (approvedLayoutPdf || "/Ernika_approved-layout.pdf") : "");
-        return {
-          ...item,
-          label: "Approved Layout",
-          kind: "Document" as const,
-          src: rawMaster ? getEmbedUrl(rawMaster) : "",
-          dropdownItems: undefined
-        };
-      }
-      if (item.id === "brochure") {
-        const rawBrochure = sanityData?.brochureUrl || (targetId === "ernika" ? (brochurePdf || "/ernika-brochure.pdf") : "");
-        return {
-          ...item,
-          label: "Brochure",
-          kind: "Document" as const,
-          src: rawBrochure ? getEmbedUrl(rawBrochure) : "",
-          dropdownItems: undefined
-        };
-      }
-      if (item.id === "testimonial") {
-        if (sanityData?.testimonials?.length > 0) {
-          const vids = sanityData.testimonials.map((t: any, i: number) => ({
-            id: `v${i}`,
-            title: t.title || `Testimonial ${i + 1}`,
-            type: (t.url || "").toLowerCase().includes('.mp4') ? "local" : "youtube",
-            src: (t.url || "").match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i)?.[1] || t.url || ""
-          }));
-          return { ...item, kind: "VideoSlider" as const, src: vids[0]?.src || "", videos: vids };
-        }
-        if (sanityData?.testimonialUrl) {
-          return { ...item, kind: "URL" as const, src: getEmbedUrl(sanityData.testimonialUrl) };
-        }
-        return { ...item, src: targetId === "ernika" ? item.src : "" };
-      }
-      if (item.id === "rera-certificate") {
-        const rawRera = sanityData?.reraCertificateUrl || (targetId === "ernika" ? (reraCertificatePdf || "/ErnikaReraCertificate.pdf") : "");
-        return { ...item, kind: "Document" as const, src: rawRera ? getEmbedUrl(rawRera) : "" };
-      }
-
-      if (targetId !== "ernika") {
-        return { ...item, src: "" };
-      }
-
-      return item;
-    });
-
-    const validItems = updatedItems.filter(item => {
-      if (item.kind === "Dropdown") {
-        return Boolean(item.dropdownItems && item.dropdownItems.length > 0);
-      }
-      if (item.kind === "Gallery") {
-        return Boolean(item.images && item.images.length > 0 && item.src);
-      }
-      if (isPlotOrInventory(item.id, item.label)) {
-        return true; // Never hide Plot Availability
-      }
-      return Boolean(item.src && item.src !== "");
-    });
-
-    if (validItems.length === 0) {
-      if (targetId.toLowerCase() === "eka") return enhanceEkaItems([]);
-      if (targetId.toLowerCase() === "exotica") return enhanceExoticaItems([]);
-      if (targetId.toLowerCase() === "elegance") return enhanceEleganceItems([]);
-      if (targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency") return enhanceShyamItems([]);
-      if (targetId.toLowerCase() === "etash" || targetId.toLowerCase() === "etasha") return enhanceEtashItems([]);
-      if (targetId.toLowerCase() === "ekansh") return enhanceEkanshItems([]);
-      if (targetId.toLowerCase() === "spn") return enhanceSpnItems([]);
-      if (targetId.toLowerCase() === "ernika") return enhanceErnikaItems([]);
-      if (targetId.toLowerCase() === "eureka") return enhanceEurekaItems([]);
-      return [{
-        id: "empty",
-        label: "Coming Soon",
-        kind: "Empty",
-        icon: LayoutGrid,
-        src: ""
-      }] as unknown as typeof ITEMS;
-    }
-
-    let enhanced = enhanceEkaItems(validItems);
-    enhanced = enhanceExoticaItems(enhanced);
-    enhanced = enhanceEleganceItems(enhanced);
-    enhanced = enhanceShyamItems(enhanced);
-    enhanced = enhanceEtashItems(enhanced);
-    enhanced = enhanceEkanshItems(enhanced);
-    enhanced = enhanceSpnItems(enhanced);
-    enhanced = enhanceErnikaItems(enhanced);
-    enhanced = enhanceEurekaItems(enhanced);
-    return enhanced;
+    // When Sanity sidebarNavigation is empty or not set, return only "landing" so Dashboard remains the sole default menu item
+    return [
+      {
+        id: "landing",
+        label: "Home",
+        kind: "Landing" as const,
+        icon: Home,
+        src: "",
+      },
+    ];
   }, [sanityData, targetId]);
 
   const [activeId, setActiveId] = useState<string>(() => (isShowcaseProject ? "landing" : "inventory"));
@@ -9552,8 +11421,29 @@ function IndexComponentInner() {
     }
   };
 
-  // Block DevTools shortcuts & Right Click to protect source code & content
+  // Block DevTools shortcuts & Right Click to protect source code & content on production (disabled on localhost)
   useEffect(() => {
+    const isLocalhost =
+      (typeof window !== "undefined" && (
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.hostname.startsWith("192.168.") ||
+        window.location.hostname.endsWith(".local") ||
+        window.location.search.includes("inspect=true") ||
+        window.location.search.includes("dev=true") ||
+        window.location.search.includes("preview=true")
+      )) ||
+      (typeof process !== "undefined" && process.env?.NODE_ENV !== "production") ||
+      Boolean(import.meta.env?.DEV);
+
+    if (isLocalhost) {
+      if (typeof document !== "undefined") {
+        document.documentElement.classList.add("is-localhost");
+        document.body.classList.add("is-localhost");
+      }
+      return; // Allow Inspect Element, DevTools & Right Click on localhost
+    }
+
     const handleContextMenu = (e: MouseEvent) => {
       e.preventDefault();
       return false;
@@ -9921,10 +11811,31 @@ function IndexComponentInner() {
                 displayLogo={displayLogo}
                 dynamicItems={dynamicItems}
               />
+            ) : (targetId.toLowerCase().includes("kumbalgodu") || targetId.toLowerCase().includes("prangan") || targetId.toLowerCase().includes("354c6f25")) ? (
+              <KumbalgoduLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
+            ) : (targetId.toLowerCase().includes("florenza") || targetId.toLowerCase().includes("floreza") || targetId.toLowerCase().includes("d714495d")) ? (
+              <FlorenzaLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
+            ) : (targetId.toLowerCase().includes("enso") || targetId.toLowerCase().includes("b648a78d")) ? (
+              <EnsoLandingShowcase
+                onSelectTab={handleTabSelect}
+                sanityData={sanityData}
+                displayLogo={displayLogo}
+                dynamicItems={dynamicItems}
+              />
             ) : (
               <EkaLandingShowcase
                 onSelectTab={handleTabSelect}
-                onOpenOnePager={() => handleTabSelect("one-pager")}
+                onOpenOverview={() => handleTabSelect("Overview")}
                 sanityData={sanityData}
                 displayLogo={displayLogo}
                 dynamicItems={dynamicItems}
@@ -10383,6 +12294,46 @@ function IndexComponentInner() {
               {isPlotOrInventory(active.id, active.label) && !user ? (
                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/85 backdrop-blur-md px-4 py-8 overflow-y-auto">
                   <InlinePlotAuth />
+                </div>
+              ) : isGoogleMapsExternalUrl(active.src) ? (
+                <div className="relative z-10 flex h-full w-full flex-col bg-[#FAF7F2]">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5DFD3] bg-white/95 px-4 py-3 sm:px-6 backdrop-blur-md">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#C26715]/10 text-[#C26715]">
+                        <MapPin className="size-4.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-[#1C1917] truncate">
+                          {active.label} — {sanityData?.name || targetId.toUpperCase()}
+                        </div>
+                        <div className="text-[11px] text-[#57534E] truncate">
+                          {sanityData?.location || "Interactive Project Location Map"}
+                        </div>
+                      </div>
+                    </div>
+                    <a
+                      href={active.src}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#C26715] to-[#D4731D] hover:from-[#A8530B] hover:to-[#C26715] px-4 py-2 text-xs font-bold text-white shadow-md transition-all active:scale-95"
+                    >
+                      <span>Open in Google Maps</span>
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  </div>
+                  <div className="relative flex-1 min-h-0">
+                    <iframe
+                      key={`${active.id}-gmaps`}
+                      src={getGoogleMapsEmbedUrl(
+                        active.src,
+                        `Guru Punvaanii ${sanityData?.name || targetId} ${sanityData?.location || ""}`
+                      )}
+                      title={active.label}
+                      className="h-full w-full border-0"
+                      loading="lazy"
+                      allowFullScreen
+                    />
+                  </div>
                 </div>
               ) : (
                 <iframe

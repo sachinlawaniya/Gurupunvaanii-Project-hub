@@ -174,7 +174,18 @@ export async function crossMatchUser(contact: string) {
  */
 export async function fetchPublishedProjectsFromSanity() {
   try {
-    const query = `*[_type == "project" && isHidden != true && !(_id in path("drafts.**"))] | order(select(defined(priority) => priority, defined(order) => order, 999) asc, name asc){
+    const isLocalhost = typeof window !== "undefined" && (
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname.startsWith("192.168.") ||
+      window.location.hostname.endsWith(".local") ||
+      window.location.hostname === "projecthubgurupunvaanii.vercel.app" ||
+      (typeof process !== "undefined" && process.env?.NODE_ENV !== "production")
+    );
+    const filter = isLocalhost
+      ? `*[_type == "project" && !(_id in path("drafts.**"))]`
+      : `*[_type == "project" && isHidden != true && !(_id in path("drafts.**"))]`;
+    const query = `${filter} | order(select(defined(priority) => priority, defined(order) => order, 999) asc, name asc){
       _id,
       name,
       priority,
@@ -188,7 +199,8 @@ export async function fetchPublishedProjectsFromSanity() {
       launchingDate,
       experienceUrl,
       isFeatured,
-      logoUrl
+      logoUrl,
+      isHidden
     }`;
     const results = await sanityClient.fetch(query);
     return results || [];
@@ -222,7 +234,7 @@ export async function blockUserInSanity(contact: string, userName = "", reason =
   try {
     const cleanContact = contact.trim().toLowerCase();
     const docId = `blocked-${cleanContact.replace(/[^a-zA-Z0-9]/g, "_")}`;
-    
+
     await sanityWriteClient.createOrReplace({
       _id: docId,
       _type: "blockedUser",
@@ -258,7 +270,7 @@ export async function unblockUserInSanity(contact: string) {
   try {
     const cleanContact = contact.trim().toLowerCase();
     const docId = `blocked-${cleanContact.replace(/[^a-zA-Z0-9]/g, "_")}`;
-    
+
     await sanityWriteClient.patch(docId).set({ isBlocked: false }).commit().catch(async () => {
       await sanityWriteClient.delete(docId);
     });
@@ -299,11 +311,11 @@ export async function forgetOrResetUserInSanity(contact: string) {
   if (!contact) return { success: false, message: "Contact is required" };
   try {
     const cleanContact = contact.trim().toLowerCase();
-    
+
     // Fetch all activity and lead documents for this contact
     const query = `*[_type in ["userActivity", "lead"] && (contact == $contact || mobile == $contact || email == $contact)]{_id}`;
     const docs = await sanityClient.fetch(query, { contact: cleanContact });
-    
+
     if (docs && docs.length > 0) {
       const transaction = sanityWriteClient.transaction();
       docs.forEach((d: any) => transaction.delete(d._id));
@@ -312,7 +324,7 @@ export async function forgetOrResetUserInSanity(contact: string) {
 
     // Unblock if blocked
     const docId = `blocked-${cleanContact.replace(/[^a-zA-Z0-9]/g, "_")}`;
-    await sanityWriteClient.delete(docId).catch(() => {});
+    await sanityWriteClient.delete(docId).catch(() => { });
 
     return { success: true, message: `Reset and purged ${docs?.length || 0} history records for ${contact}.` };
   } catch (error: any) {

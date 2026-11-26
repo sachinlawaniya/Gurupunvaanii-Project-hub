@@ -154,6 +154,25 @@ import { AuthProvider } from "../lib/auth-context";
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const isLocalhost =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.hostname.startsWith("192.168.") ||
+        window.location.hostname.endsWith(".local") ||
+        window.location.search.includes("dev=true") ||
+        window.location.search.includes("preview=true") ||
+        window.location.search.includes("inspect=true") ||
+        Boolean((import.meta as any).env?.DEV);
+
+      if (isLocalhost) {
+        document.documentElement.classList.add("is-localhost");
+        document.body.classList.add("is-localhost");
+      }
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
