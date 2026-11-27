@@ -1080,7 +1080,9 @@ function AdminDashboardPage() {
               <img
                 src={guruPunvaaniiLogoPng}
                 alt="Guru Punvaanii"
-                className="h-9 w-auto object-contain"
+                width={1000}
+                height={585}
+                className="h-11 sm:h-12 w-auto object-contain"
               />
               <div className="hidden sm:block h-6 w-px bg-slate-200" />
               <div>

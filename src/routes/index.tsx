@@ -102,6 +102,32 @@ import {
 } from "@/lib/sanity";
 
 
+const CRISP_LOCAL_LOGO_MAP: Array<[RegExp, string]> = [
+  [/^https?:\/\/eka-[^/]+\/ernika-logo\.png$/i, ekaMarkPng],
+  [/^\/?(eka-mark|eka-logo)\.png$/i, ekaMarkPng],
+  [/^https?:\/\/eureka-[^/]+\/ernika-logo\.png$/i, "/eureka-logo.png"],
+  [/(elegance-proximities\.gurupunvaanii\.com\/element-logo\.png|^\/AArch\.jpeg)$/i, "/elegance-logo.png"],
+  [/(^https?:\/\/shyam-residency[^/]+\/ernika-logo\.png|^\/shyam-residency-logo\.png)$/i, shyamResidencyLogoPng],
+  [/(etasha-logo\.png|^\/etash-logo\.png)$/i, etashLogoPng],
+  [/(SPN-scaled\.png|^\/spn-logo\.png)$/i, spnLogoPng],
+  [/^\/exotica-logo\.png$/i, exoticaLogoPng],
+  [/^\/ekansh-logo\.png$/i, ekanshLogoPng],
+  [/(^\/ernika-logo\.(webp|png)$|^https?:\/\/ernika[^/]*\/ernika-logo\.(webp|png)$)/i, ernikaLogoPng],
+];
+
+/**
+ * Resolves known low-res/padded legacy logo URLs to crisp local assets,
+ * while preserving any custom uploaded Sanity `logoImageUrl`.
+ */
+function resolveCrispLogoUrl(rawUrl?: string | null, uploadedLogoUrl?: string | null): string {
+  if (uploadedLogoUrl) return uploadedLogoUrl;
+  if (!rawUrl) return "";
+  for (const [pattern, localAsset] of CRISP_LOCAL_LOGO_MAP) {
+    if (pattern.test(rawUrl)) return localAsset;
+  }
+  return rawUrl;
+}
+
 function BrandLogo({ className }: { className?: string }) {
   const [imgSrc, setImgSrc] = useState<string>(guruPunvaaniiLogoPng || "/gurupunvaanii-logo.png");
   const [hasError, setHasError] = useState(false);
@@ -129,9 +155,9 @@ function BrandLogo({ className }: { className?: string }) {
     <img
       src={imgSrc || guruPunvaaniiLogoJson?.url}
       alt="Guru Punvaanii Logo"
-      width={280}
-      height={80}
-      className={cn("h-8 w-auto shrink-0 object-contain object-left", className)}
+      width={2098}
+      height={1218}
+      className={cn("h-10 w-auto max-w-full shrink-0 object-contain object-left", className)}
       loading="eager"
       fetchPriority="high"
       decoding="async"
@@ -261,7 +287,7 @@ const MASTER_PROJECTS: RealEstateProject[] = [
     totalUnits: "103 Villas",
     experienceUrl: "/elegance",
     isFeatured: true,
-    logoUrl: "/AArch.jpeg"
+    logoUrl: "/elegance-logo.png"
   },
   {
     id: "eka",
@@ -276,7 +302,7 @@ const MASTER_PROJECTS: RealEstateProject[] = [
     totalAcres: "48 Acres",
     totalUnits: "656 Plots",
     experienceUrl: "/eka",
-    logoUrl: "https://eka-proximities.gurupunvaanii.com/ernika-logo.png"
+    logoUrl: "/eka-mark.png"
   },
   {
     id: "eureka",
@@ -291,7 +317,7 @@ const MASTER_PROJECTS: RealEstateProject[] = [
     totalAcres: "8.5 Acres",
     totalUnits: "95 Plots",
     experienceUrl: "/eureka",
-    logoUrl: "https://eureka-proximities.gurupunvaanii.com/ernika-logo.png"
+    logoUrl: "/eureka-logo.png"
   },
   {
     id: "shyam_residency",
@@ -546,18 +572,19 @@ function LandingPage() {
               ? (p.experienceUrl.startsWith('/') ? p.experienceUrl : `/${p.experienceUrl}`)
               : `/${slugId}`)));
 
-            // Map static paths to Vite imported assets for local images or resolve Sanity asset
-            let actualLogoUrl = p.logoImageUrl || p.logoUrl;
+            // Map legacy/external logo paths to crisp local assets, preserving any uploaded Sanity logoImageUrl
+            let rawLogo: any = p.logoUrl;
             if (!p.logoImageUrl && typeof p.logoUrl === 'object' && p.logoUrl?.asset) {
               try {
-                actualLogoUrl = urlFor(p.logoUrl).url();
+                rawLogo = urlFor(p.logoUrl).url();
               } catch {
-                actualLogoUrl = "";
+                rawLogo = "";
               }
             }
-            if (actualLogoUrl === "/ernika-logo.webp") actualLogoUrl = ernikaLogoPng;
-            if (actualLogoUrl === "/exotica-logo.png") actualLogoUrl = exoticaLogoPng;
-            if (actualLogoUrl === "/ekansh-logo.png") actualLogoUrl = ekanshLogoPng;
+            let actualLogoUrl = resolveCrispLogoUrl(
+              typeof rawLogo === "string" ? rawLogo : "",
+              p.logoImageUrl
+            );
             if (isKumbal && !actualLogoUrl) actualLogoUrl = "/prangan-logo.png";
             if (isFlorenza && !actualLogoUrl) actualLogoUrl = "/florenza-logo.svg";
             if (isEnso && !actualLogoUrl) actualLogoUrl = "/enso-logo.png";
@@ -1155,7 +1182,7 @@ function LandingPage() {
           <img
             src="https://eoi-customer-form.gurupunvaanii.com/he.jpeg"
             alt="Guru Punvaanii"
-            className="w-full h-[180px] sm:h-[260px] object-cover hidden sm:block"
+            className="w-full h-auto object-contain hidden sm:block"
           />
           <img
             src="https://eoi-customer-form.gurupunvaanii.com/mobileviewheader.jpeg"
@@ -1520,9 +1547,9 @@ function LandingPage() {
 
                       {/* Project Header */}
                       <div className="pr-10 flex items-center gap-3.5">
-                        <div className="w-24 sm:w-14 h-12 sm:h-14 rounded-xl bg-white p-1.5 flex shrink-0 items-center justify-center shadow-md shadow-[#b8862e]/10 border border-[#b8862e]/30 overflow-hidden">
+                        <div className="w-24 sm:w-26 h-14 sm:h-15 rounded-xl bg-white p-2 flex shrink-0 items-center justify-center shadow-md shadow-[#b8862e]/10 border border-[#b8862e]/30 overflow-hidden">
                           {proj.logoUrl ? (
-                            <img src={proj.logoUrl} alt={proj.name} className="w-full h-full object-contain" />
+                            <img src={proj.logoUrl} alt={proj.name} className="max-w-full max-h-full w-auto h-auto object-contain" />
                           ) : (
                             <span className="font-playfair text-lg font-black text-[#b8862e]">{proj.name[0]}</span>
                           )}
@@ -2827,19 +2854,19 @@ function UnderDevelopmentCard({ title, projectName, logoUrl }: { title?: string;
         <div className="relative z-10">
           {/* Top Circular Emblem with Project Logo */}
           <div className="relative mx-auto mb-4 sm:mb-5 flex items-center justify-center">
-            <div className="relative size-20 sm:size-24 rounded-full bg-white border-2 border-[#e6a84d] p-3 shadow-[0_10px_25px_rgba(217,119,6,0.22)] flex items-center justify-center overflow-hidden">
+            <div className="relative h-20 sm:h-24 min-w-[96px] sm:min-w-[116px] max-w-[220px] rounded-2xl bg-white border-2 border-[#e6a84d] px-5 py-3 shadow-[0_10px_25px_rgba(217,119,6,0.22)] flex items-center justify-center overflow-hidden">
               {/* Glowing Ring Effect */}
-              <div className="absolute -inset-1 rounded-full border border-amber-400/50 animate-pulse pointer-events-none" />
+              <div className="absolute -inset-1 rounded-2xl border border-amber-400/50 animate-pulse pointer-events-none" />
 
               {logoUrl ? (
                 <img
                   src={logoUrl}
                   alt={projectName || "Project Logo"}
-                  className="max-h-full max-w-full object-contain"
+                  className="max-h-full max-w-full w-auto h-auto object-contain"
                   loading="eager"
                 />
               ) : (
-                <BrandLogo className="h-8 w-auto" />
+                <BrandLogo className="h-11 sm:h-12 w-auto" />
               )}
             </div>
 
@@ -2997,13 +3024,25 @@ function LandingHeroMediaCard({ sanityData, fallbackImageSrc, alt, bgClassName =
     ""
   ).trim();
 
+  const resolvedHeroImage: string = (
+    sanityData?.heroImageFileUrl ||
+    sanityData?.heroImage?.asset?.url ||
+    sanityData?.heroImageUrl ||
+    fallbackImageSrc
+  ).trim();
+
   useEffect(() => {
     setVideoFailed(false);
     setIsMuted(true);
     setIsPlaying(true);
   }, [rawVideoSrc]);
 
-  const mediaInfo = useMemo(() => (rawVideoSrc ? getHeroEmbedInfo(rawVideoSrc) : null), [rawVideoSrc]);
+  const isVideoImageFallback = /\.(jpg|jpeg|png|webp|avif|gif|svg)(\?|$)/i.test(rawVideoSrc);
+  const mediaInfo = useMemo(
+    () => (rawVideoSrc && !isVideoImageFallback ? getHeroEmbedInfo(rawVideoSrc) : null),
+    [rawVideoSrc, isVideoImageFallback]
+  );
+  const effectiveImageSrc = isVideoImageFallback ? rawVideoSrc : resolvedHeroImage;
 
   const togglePlay = () => {
     const v = videoRef.current;
@@ -3039,7 +3078,7 @@ function LandingHeroMediaCard({ sanityData, fallbackImageSrc, alt, bgClassName =
                 ref={videoRef}
                 key={mediaInfo.src}
                 src={mediaInfo.src}
-                poster={fallbackImageSrc}
+                poster={effectiveImageSrc}
                 autoPlay
                 muted={isMuted}
                 loop
@@ -3084,7 +3123,7 @@ function LandingHeroMediaCard({ sanityData, fallbackImageSrc, alt, bgClassName =
           )
         ) : (
           <img
-            src={fallbackImageSrc}
+            src={effectiveImageSrc}
             alt={alt}
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
           />
@@ -3291,17 +3330,17 @@ function EkaLandingShowcase({ onSelectTab, onOpenOverview, sanityData, displayLo
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* EKA Project Logo Card matching screenshot */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 <img
-                  src={sanityData?.logoImageUrl || ekaMarkPng || "/eka-mark.png"}
+                  src={sanityData?.logoImageUrl || displayLogo || ekaMarkPng || "/eka-mark.png"}
                   alt="Guru Punvaanii EKA Logo"
-                  className="h-10 sm:h-12 md:h-14 w-auto object-contain"
+                  className="max-h-full max-w-full w-auto h-auto object-contain"
                 />
               </div>
             </div>
@@ -3784,13 +3823,13 @@ function ExoticaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicI
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box matching Dashboard Card */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 {projectLogo ? (
                   <img
                     src={projectLogo}
@@ -4268,13 +4307,13 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 {projectLogo ? (
                   <img
                     src={projectLogo}
@@ -4773,13 +4812,13 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[190px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 <img
                   src={projectLogo || shyamResidencyLogoPng}
                   alt={sanityData?.name || "Guru Punvaanii Shyam Residency"}
@@ -5239,13 +5278,13 @@ function EtashLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIte
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[190px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 <img
                   src={projectLogo}
                   alt={sanityData?.name || "ETASHA"}
@@ -5704,13 +5743,13 @@ function EkanshLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[190px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 <img
                   src={projectLogo}
                   alt={sanityData?.name || "EKANSH"}
@@ -6169,13 +6208,13 @@ function SpnLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItems
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[190px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 <img
                   src={projectLogo}
                   alt={sanityData?.name || "SPN"}
@@ -6617,13 +6656,13 @@ function ErnikaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo - Large & Bold */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box matching Dashboard Card - Large & Bold */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 {projectLogo ? (
                   <img
                     src={projectLogo}
@@ -7091,13 +7130,13 @@ function EurekaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box matching Dashboard Card */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 {projectLogo ? (
                   <img
                     src={projectLogo}
@@ -7557,13 +7596,13 @@ function KumbalgoduLandingShowcase({ onSelectTab, sanityData, displayLogo, dynam
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box matching Dashboard Card */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 <img
                   src={displayLogo || "/prangan-logo.png"}
                   alt={sanityData?.name || "PRANGAN"}
@@ -7989,13 +8028,13 @@ function FlorenzaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box matching Dashboard Card */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 <img
                   src={displayLogo || "/florenza-logo.svg"}
                   alt={sanityData?.name || "FLORENZA"}
@@ -8432,13 +8471,13 @@ function EnsoLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicItem
             <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 lg:gap-5 mb-4 sm:mb-6 self-start">
               {/* Guru Punvaanii Corporate Logo */}
               <div className="h-14 sm:h-16 md:h-20 flex shrink-0 items-center justify-start">
-                <BrandLogo className="h-13 sm:h-16 md:h-18 lg:h-20 w-auto object-contain object-left shrink-0 drop-shadow-xs" />
+                <BrandLogo className="h-12 sm:h-16 md:h-18 lg:h-20 w-auto max-w-[175px] sm:max-w-none object-contain object-left shrink-0" />
               </div>
 
               <div className="h-10 sm:h-14 w-px bg-[#D6CEBF]" />
 
               {/* Project Logo Box matching Dashboard Card */}
-              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[160px] px-3 sm:px-4 py-1.5 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
+              <div className="h-14 sm:h-16 md:h-20 w-auto min-w-[72px] sm:min-w-[88px] max-w-[195px] sm:max-w-[225px] px-3 sm:px-4 py-2 rounded-2xl bg-white flex shrink-0 items-center justify-center shadow-sm border border-[#E5DFD3] overflow-hidden">
                 <img
                   src={displayLogo || "/enso-logo.png"}
                   alt={sanityData?.name || "ENSO"}
@@ -9739,8 +9778,8 @@ function EkaMobileNavDrawer({
       : isExotica
         ? exoticaLogoPng
         : isEureka
-          ? null
-          : "https://eka-proximities.gurupunvaanii.com/ernika-logo.png");
+          ? "/eureka-logo.png"
+          : "/eka-mark.png");
 
   return (
     <>
@@ -9762,11 +9801,11 @@ function EkaMobileNavDrawer({
           <div className="p-4 border-b border-white/10 flex items-center justify-between bg-slate-900/60">
             <div className="flex items-center gap-3 min-w-0">
               {logoImg ? (
-                <div className="size-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm">
+                <div className="h-11 min-w-[44px] max-w-[116px] rounded-xl bg-white px-2 py-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
                   <img
                     src={logoImg}
                     alt={projectName}
-                    className="max-h-full max-w-full object-contain"
+                    className="max-h-full max-w-full w-auto h-auto object-contain"
                   />
                 </div>
               ) : (
@@ -10133,24 +10172,18 @@ function IndexComponentInner() {
     setOpen(false);
   };
 
-  let displayLogo = sanityData?.logoUrl || ernikaLogoPng;
-  if (displayLogo === "/ernika-logo.webp") displayLogo = ernikaLogoPng;
-  if (displayLogo === "/exotica-logo.png") displayLogo = exoticaLogoPng;
-  if (displayLogo === "/ekansh-logo.png") displayLogo = ekanshLogoPng;
-  if (targetId.toLowerCase() === "eka" && !sanityData?.logoUrl) {
-    const ekaDef = MASTER_PROJECTS.find((p) => p.id === "eka");
-    if (ekaDef?.logoUrl) displayLogo = ekaDef.logoUrl;
+  let displayLogo = resolveCrispLogoUrl(sanityData?.logoUrl, sanityData?.logoImageUrl) || ernikaLogoPng;
+  if (targetId.toLowerCase() === "eka" && !sanityData?.logoUrl && !sanityData?.logoImageUrl) {
+    displayLogo = ekaMarkPng;
   }
-  if (targetId.toLowerCase() === "exotica" && !sanityData?.logoUrl) {
+  if (targetId.toLowerCase() === "exotica" && !sanityData?.logoUrl && !sanityData?.logoImageUrl) {
     displayLogo = exoticaLogoPng;
   }
-  if (targetId.toLowerCase() === "eureka" && !sanityData?.logoUrl) {
-    const eurekaDef = MASTER_PROJECTS.find((p) => p.id === "eureka");
-    if (eurekaDef?.logoUrl) displayLogo = eurekaDef.logoUrl;
+  if (targetId.toLowerCase() === "eureka" && !sanityData?.logoUrl && !sanityData?.logoImageUrl) {
+    displayLogo = "/eureka-logo.png";
   }
-  if (targetId.toLowerCase() === "elegance" && !sanityData?.logoUrl) {
-    const eleganceDef = MASTER_PROJECTS.find((p) => p.id === "elegance");
-    if (eleganceDef?.logoUrl) displayLogo = eleganceDef.logoUrl;
+  if (targetId.toLowerCase() === "elegance" && !sanityData?.logoUrl && !sanityData?.logoImageUrl) {
+    displayLogo = "/elegance-logo.png";
   }
   if (targetId.toLowerCase() === "shyam_residency" || targetId.toLowerCase() === "shyam-residency") {
     if (!sanityData?.logoUrl || String(sanityData.logoUrl).includes("ernika-logo")) {
@@ -10225,6 +10258,7 @@ function IndexComponentInner() {
       )] | order(select(_id in path("drafts.**") => 0, 1) asc)[0]{
         ...,
         "heroVideoFileUrl": heroVideo.asset->url,
+        "heroImageFileUrl": heroImage.asset->url,
         "logoImageUrl": logoImage.asset->url,
         galleryUploads[]{
           "url": asset->url,
@@ -10265,8 +10299,10 @@ function IndexComponentInner() {
             data.logoUrl = data.logoImageUrl;
           } else if (typeof data.logoUrl === 'object' && data.logoUrl?.asset) {
             try {
-              data.logoUrl = urlFor(data.logoUrl).url();
+              data.logoUrl = resolveCrispLogoUrl(urlFor(data.logoUrl).url());
             } catch { }
+          } else if (typeof data.logoUrl === 'string') {
+            data.logoUrl = resolveCrispLogoUrl(data.logoUrl);
           }
           setSanityData(data);
         }
@@ -10288,7 +10324,7 @@ function IndexComponentInner() {
         if (targetId === "ernika") iconUrl = "/favicon.png";
         else if (targetId === "exotica") iconUrl = "/exotica-logo.png";
         else if (targetId === "ekansh") iconUrl = "/ekansh-logo.png";
-        else if (targetId === "elegance") iconUrl = "/AArch.jpeg";
+        else if (targetId === "elegance") iconUrl = "/elegance-logo.png";
       }
 
       if (iconUrl) {
@@ -10630,30 +10666,6 @@ function IndexComponentInner() {
           kind: "URL",
           icon: LayoutGrid,
           src: sanityData?.inventoryUrl || "https://gurupunvaanii.com/our-projects/residential/ekansh-plots-for-sale-in-mysore/",
-        });
-      }
-      return items;
-    }
-
-    function enhanceErnikaItems(baseItems: Item[]): Item[] {
-      if (targetId.toLowerCase() !== "ernika") return baseItems;
-      let items = [...baseItems];
-      if (!items.some(it => it.id === "landing")) {
-        items.unshift({
-          id: "landing",
-          label: "Home",
-          kind: "Landing" as const,
-          icon: Home,
-          src: "",
-        });
-      }
-      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
-        items.splice(1, 0, {
-          id: "inventory",
-          label: "Plot Availability",
-          kind: "URL",
-          icon: LayoutGrid,
-          src: sanityData?.inventoryUrl || "https://ernika-inventory.gurupunvaanii.com/",
         });
       }
       return items;
@@ -11689,13 +11701,11 @@ function IndexComponentInner() {
 
             {/* Centered Brand Logo & Back to Home */}
             <div className="flex shrink-0 flex-col items-center justify-end p-4 gap-2.5 border-t border-white/10 mt-2">
-              <div className="mx-auto flex flex-col items-center justify-center text-center ">
+              <div className="mx-auto flex h-16 sm:h-20 min-w-[110px] max-w-[210px] items-center justify-center rounded-2xl bg-white px-3.5 py-2 shadow-md border border-white/60 overflow-hidden">
                 <img
                   src={displayLogo}
-                  alt="Project Logo"
-                  width={360}
-                  height={120}
-                  className="h-16 sm:h-20 w-auto  object-cover  p-1 rounded-[16px] bg-[#fff]"
+                  alt={sanityData?.name || "Project Logo"}
+                  className="max-h-full max-w-full w-auto h-auto object-contain"
                   loading="eager"
                 />
               </div>
@@ -12354,11 +12364,11 @@ function IndexComponentInner() {
                 <X className="size-5" />
               </button>
 
-              <div className="mx-auto mb-4 flex h-16 w-32 items-center justify-center rounded-2xl bg-white border border-amber-500/30 p-2.5 shadow-[0_0_30px_rgba(251,191,36,0.15)]">
+              <div className="mx-auto mb-4 flex h-16 sm:h-20 min-w-[120px] max-w-[210px] items-center justify-center rounded-2xl bg-white border border-amber-500/30 px-4 py-2.5 shadow-[0_0_30px_rgba(251,191,36,0.15)] overflow-hidden">
                 <img
                   src={displayLogo}
                   alt={sanityData?.name || "Project Logo"}
-                  className="max-h-full max-w-full object-contain"
+                  className="max-h-full max-w-full w-auto h-auto object-contain"
                 />
               </div>
 
