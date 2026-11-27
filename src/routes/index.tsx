@@ -60,6 +60,7 @@ import {
   Pause
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isDraftPreviewEnvironment } from "@/lib/sanity";
 import render1 from "@/assets/ernika_img_9.jpeg.asset.json";
 import render2 from "@/assets/ernika_img_8.jpg.asset.json";
 import render3 from "@/assets/ernika_img_5.jpg.asset.json";
@@ -528,20 +529,7 @@ function LandingPage() {
 
   useEffect(() => {
     import('@/lib/sanity').then(({ sanityClient, urlFor }) => {
-      const isLocalhost = (
-        (typeof window !== "undefined" && (
-          window.location.hostname === "localhost" ||
-          window.location.hostname === "127.0.0.1" ||
-          window.location.hostname.startsWith("192.168.") ||
-          window.location.hostname.endsWith(".local") ||
-          window.location.hostname === "projecthubgurupunvaanii.vercel.app" ||
-          window.location.search.includes("preview=true") ||
-          window.location.search.includes("draft=true")
-        )) ||
-        (typeof process !== "undefined" && process.env?.NODE_ENV !== "production") ||
-        Boolean(import.meta.env?.DEV)
-      );
-      const projectQuery = isLocalhost
+      const projectQuery = isDraftPreviewEnvironment()
         ? `*[_type == "project"]{ ..., "logoImageUrl": logoImage.asset->url } | order(select(defined(priority) => priority, defined(order) => order, 999) asc, _createdAt asc, name asc)`
         : `*[_type == "project" && isHidden != true]{ ..., "logoImageUrl": logoImage.asset->url } | order(select(defined(priority) => priority, defined(order) => order, 999) asc, _createdAt asc, name asc)`;
 
@@ -611,19 +599,7 @@ function LandingPage() {
     });
   }, []);
 
-  const isLocalhostMode = (
-    (typeof window !== "undefined" && (
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1" ||
-      window.location.hostname.startsWith("192.168.") ||
-      window.location.hostname.endsWith(".local") ||
-      window.location.hostname === "projecthubgurupunvaanii.vercel.app" ||
-      window.location.search.includes("preview=true") ||
-      window.location.search.includes("draft=true")
-    )) ||
-    (typeof process !== "undefined" && process.env?.NODE_ENV !== "production") ||
-    Boolean(import.meta.env?.DEV)
-  );
+  const isLocalhostMode = isDraftPreviewEnvironment();
 
   const baseProjects = sanityProjects.length > 0 ? sanityProjects : MASTER_PROJECTS;
   const activeProjects = isLocalhostMode ? baseProjects : baseProjects.filter(p => !p.isDraft && !p.isHidden);

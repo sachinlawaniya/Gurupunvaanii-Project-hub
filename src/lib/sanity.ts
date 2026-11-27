@@ -169,20 +169,41 @@ export async function crossMatchUser(contact: string) {
   }
 }
 
+const DRAFT_PREVIEW_HOSTS = new Set([
+  "localhost",
+  "127.0.0.1",
+  "projecthubgurupunvaanii.vercel.app",
+  "gurupunvaanii-project-hub.vercel.app",
+]);
+
+/**
+ * Returns true on local dev servers, explicit preview query params, or authorized draft preview hosts.
+ */
+export function isDraftPreviewEnvironment(): boolean {
+  if (typeof window !== "undefined") {
+    const { hostname, search } = window.location;
+    if (
+      DRAFT_PREVIEW_HOSTS.has(hostname) ||
+      hostname.startsWith("192.168.") ||
+      hostname.endsWith(".local") ||
+      search.includes("preview=true") ||
+      search.includes("draft=true")
+    ) {
+      return true;
+    }
+  }
+  return (
+    (typeof process !== "undefined" && process.env?.NODE_ENV !== "production") ||
+    Boolean((import.meta as any).env?.DEV)
+  );
+}
+
 /**
  * Fetch all published / live projects from Sanity (excluding drafts and hidden)
  */
 export async function fetchPublishedProjectsFromSanity() {
   try {
-    const isLocalhost = typeof window !== "undefined" && (
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1" ||
-      window.location.hostname.startsWith("192.168.") ||
-      window.location.hostname.endsWith(".local") ||
-      window.location.hostname === "projecthubgurupunvaanii.vercel.app" ||
-      (typeof process !== "undefined" && process.env?.NODE_ENV !== "production")
-    );
-    const filter = isLocalhost
+    const filter = isDraftPreviewEnvironment()
       ? `*[_type == "project" && !(_id in path("drafts.**"))]`
       : `*[_type == "project" && isHidden != true && !(_id in path("drafts.**"))]`;
     const query = `${filter} | order(select(defined(priority) => priority, defined(order) => order, 999) asc, name asc){
