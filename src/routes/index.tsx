@@ -119,6 +119,36 @@ const CRISP_LOCAL_LOGO_MAP: Array<[RegExp, string]> = [
  * Resolves known low-res/padded legacy logo URLs to crisp local assets,
  * while preserving any custom uploaded Sanity `logoImageUrl`.
  */
+function collapseSingleItemDropdowns(items: Item[]): Item[] {
+  return items.map((item) => {
+    if (item.kind === "VideoSlider" || !item.dropdownItems || item.dropdownItems.length === 0) {
+      return item;
+    }
+    const normalizedChildren = collapseSingleItemDropdowns(item.dropdownItems);
+    if (normalizedChildren.length === 1) {
+      const onlyChild = normalizedChildren[0];
+      // Preserve child dropdown items when promoting a single nested dropdown (e.g. Layout -> Approved -> [Phase 1, Phase 2])
+      if (onlyChild.dropdownItems && onlyChild.dropdownItems.length >= 2) {
+        return {
+          ...item,
+          dropdownItems: onlyChild.dropdownItems,
+        };
+      }
+      return {
+        ...onlyChild,
+        id: onlyChild.id || item.id,
+        label: item.label || onlyChild.label,
+        icon: item.icon || onlyChild.icon,
+        dropdownItems: undefined,
+      };
+    }
+    return {
+      ...item,
+      dropdownItems: normalizedChildren,
+    };
+  });
+}
+
 function resolveCrispLogoUrl(rawUrl?: string | null, uploadedLogoUrl?: string | null): string {
   if (uploadedLogoUrl) return uploadedLogoUrl;
   if (!rawUrl) return "";
@@ -371,7 +401,7 @@ const MASTER_PROJECTS: RealEstateProject[] = [
     name: "Guru Punvaanii Ekansh",
     category: "Residential Plots",
     status: "ONGOING",
-    location: "Off Hunsur Road, near Yelawala, Mysuru",
+    location: "Srirampura, Mysuru Adjacent to Lingambudi Lake",
     city: "Mysuru",
     area: "Mysuru",
     propertyType: "Residential Plot",
@@ -3133,6 +3163,68 @@ function LandingHeroMediaCard({ sanityData, fallbackImageSrc, alt, bgClassName =
   );
 }
 
+interface PhaseBreakdownRow {
+  phase: string;
+  acres: string | number;
+  plots: string | number;
+}
+
+interface PhaseMetricsTableProps {
+  rows: PhaseBreakdownRow[];
+  totalAcres: string | number;
+  totalPlots: string | number;
+}
+
+/**
+ * Shared EKA-style phase breakdown and total summary card for multi-phase townships.
+ */
+function PhaseMetricsTable({ rows, totalAcres, totalPlots }: PhaseMetricsTableProps) {
+  return (
+    <div className="w-full max-w-lg rounded-2xl border border-[#2E2823] shadow-md overflow-hidden bg-white">
+      <table className="w-full border-collapse text-center font-roboto">
+        <thead>
+          <tr className="bg-[#1C1917] text-white text-[9px] sm:text-[10px] md:text-[11px] font-bold tracking-wider uppercase font-roboto">
+            <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">PHASE</th>
+            <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">ACRES</th>
+            <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">PLOTS</th>
+            <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">TOTAL ACRES</th>
+            <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold">TOTAL PLOTS</th>
+          </tr>
+        </thead>
+        <tbody className="text-[11px] sm:text-xs md:text-sm font-roboto">
+          {rows.map((row, idx) => (
+            <tr key={row.phase} className={idx < rows.length - 1 ? "border-b border-[#EFEAE1]" : undefined}>
+              <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#1C1917] font-semibold border-r border-[#EFEAE1]">{row.phase}</td>
+              <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">{row.acres}</td>
+              <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">{row.plots}</td>
+              {idx === 0 && (
+                <>
+                  <td rowSpan={rows.length} className="py-2 px-2.5 sm:px-4 bg-white border-r border-[#E5DFD3] align-middle">
+                    <div
+                      className="text-xl sm:text-2xl lg:text-[28px] font-black text-[#1C1917] leading-none tracking-tight font-roboto"
+                      style={{ fontFamily: "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}
+                    >
+                      {totalAcres}
+                    </div>
+                  </td>
+                  <td rowSpan={rows.length} className="py-2 px-2.5 sm:px-4 bg-[#C26715] align-middle">
+                    <div
+                      className="text-xl sm:text-2xl lg:text-[28px] font-black text-white leading-none tracking-tight font-roboto"
+                      style={{ fontFamily: "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}
+                    >
+                      {totalPlots}
+                    </div>
+                  </td>
+                </>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 interface EkaLandingShowcaseProps {
   onSelectTab: (tabId: string) => void;
   onOpenOverview?: () => void;
@@ -3397,52 +3489,15 @@ function EkaLandingShowcase({ onSelectTab, onOpenOverview, sanityData, displayLo
             </div>
 
             {/* Phase Breakdown & Total Stats Table Card */}
-            <div className="w-full max-w-lg rounded-2xl border border-[#2E2823] shadow-md overflow-hidden bg-white">
-              <table className="w-full border-collapse text-center font-roboto">
-                <thead>
-                  <tr className="bg-[#1C1917] text-white text-[9px] sm:text-[10px] md:text-[11px] font-bold tracking-wider uppercase font-roboto">
-                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">PHASE</th>
-                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">ACRES</th>
-                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">PLOTS</th>
-                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold border-r border-[#38332E]">TOTAL ACRES</th>
-                    <th className="py-2 sm:py-2.5 px-2 sm:px-3 font-bold">TOTAL PLOTS</th>
-                  </tr>
-                </thead>
-                <tbody className="text-[11px] sm:text-xs md:text-sm font-roboto">
-                  <tr className="border-b border-[#EFEAE1]">
-                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#1C1917] font-semibold border-r border-[#EFEAE1]">Phase 01</td>
-                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">43</td>
-                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">556</td>
-                    <td rowSpan={3} className="py-2 px-2.5 sm:px-4 bg-white border-r border-[#E5DFD3] align-middle">
-                      <div
-                        className="text-xl sm:text-2xl lg:text-[28px] font-black text-[#1C1917] leading-none tracking-tight font-roboto"
-                        style={{ fontFamily: "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}
-                      >
-                        50
-                      </div>
-                    </td>
-                    <td rowSpan={3} className="py-2 px-2.5 sm:px-4 bg-[#C26715] align-middle">
-                      <div
-                        className="text-xl sm:text-2xl lg:text-[28px] font-black text-white leading-none tracking-tight font-roboto"
-                        style={{ fontFamily: "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}
-                      >
-                        657
-                      </div>
-                    </td>
-                  </tr>
-                  <tr className="border-b border-[#EFEAE1]">
-                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#1C1917] font-semibold border-r border-[#EFEAE1]">Phase 02</td>
-                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">4</td>
-                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">47</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#1C1917] font-semibold border-r border-[#EFEAE1]">Phase 03</td>
-                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">3</td>
-                    <td className="py-2 sm:py-2.5 px-2 sm:px-3 text-[#57534E] font-medium border-r border-[#EFEAE1]">54</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <PhaseMetricsTable
+              rows={[
+                { phase: "Phase 01", acres: 43, plots: 556 },
+                { phase: "Phase 02", acres: 4, plots: 47 },
+                { phase: "Phase 03", acres: 3, plots: 54 },
+              ]}
+              totalAcres={50}
+              totalPlots={657}
+            />
           </div>
 
           {/* RIGHT COLUMN: HERO VIDEO OR ENTRANCE ARCHWAY CARD */}
@@ -4344,7 +4399,7 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
 
             {/* Subtitle — Roboto (Body Text) */}
             <p className="font-roboto text-xs sm:text-sm lg:text-[15px] text-[#44403C] font-normal leading-relaxed max-w-xl mb-3.5 sm:mb-4">
-              Discover Guru Punvaanii ELEGANCE in Bidadi, Bengaluru—a 6.12-acre climate-controlled luxury villa township with 101 premium 4 BHK triplex villas off the Bengaluru–Mysuru Expressway corridor. Experience bespoke luxury, smart home living, and world-class amenities.
+              Discover Guru Punvaanii ELEGANCE in Bidadi, Bengaluru—a 6.12-acre climate-controlled luxury villa township with 102 premium 4 BHK villas off the Bengaluru–Mysuru Expressway corridor. Experience bespoke luxury, smart home living, and world-class amenities.
             </p>
 
             {/* Location row — Clean single line with MapPin */}
@@ -4358,7 +4413,7 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
               >
                 <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
                 <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
-                  Bheemenahalli, Bidadi, Bengaluru (Bengaluru–Mysuru Expressway).
+                  Bheemenahalli, Bidadi, Bengaluru.
                 </span>
               </a>
             </div>
@@ -4391,7 +4446,7 @@ function EleganceLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
                   <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
                     {totalUnits}
                   </div>
-                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Triplex 4 BHK</div>
+                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5"> 4 BHK</div>
                 </div>
                 <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
                 <div className="min-w-0">
@@ -4832,9 +4887,7 @@ function ShyamResidencyLandingShowcase({ onSelectTab, sanityData, displayLogo, d
               <span className="text-[11px] sm:text-xs md:text-sm font-extrabold tracking-[0.35em] text-[#57534E] uppercase font-marcellus">
                 BDA APPROVED PLOTTED ENCLAVE
               </span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase bg-[#C26715]/10 text-[#C26715] border border-[#C26715]/25">
-                BDA & RERA APPROVED
-              </span>
+             
             </div>
 
             {/* Headline — Playfair Display (Primary Heading) */}
@@ -5713,7 +5766,7 @@ function EkanshLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
     sanityData?.googleMapsUrl ||
     sanityData?.mapUrl ||
     "https://www.google.com/maps/search/?api=1&query=" +
-    encodeURIComponent("Guru Punvaanii Ekansh, Off Hunsur Road, near Yelawala, Mysuru");
+    encodeURIComponent("Guru Punvaanii Ekansh, Srirampura, Mysuru Adjacent to Lingambudi Lake, ");
 
   const totalAcres = sanityData?.totalAcres || "5 Acres";
   const totalUnits = sanityData?.totalUnits || "79 Plots";
@@ -5790,7 +5843,7 @@ function EkanshLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
               >
                 <MapPin className="size-3.5 sm:size-4 text-[#C26715] shrink-0 fill-[#C26715]/20" />
                 <span className="underline decoration-dotted decoration-[#C26715]/60 group-hover:decoration-[#C26715] underline-offset-4">
-                  Off Hunsur Road, near Yelawala, Mysuru.
+                  Srirampura, Mysuru Adjacent to Lingambudi Lake.
                 </span>
               </a>
             </div>
@@ -7099,7 +7152,7 @@ function EurekaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
 
   const totalAcres = sanityData?.totalAcres || "17.5 Acres";
   const totalUnits = sanityData?.totalUnits || "243 Plots";
-  const tagline = sanityData?.tagline || "A MASTER-PLANNED PLOTTED TOWNSHIP";
+  const tagline = sanityData?.tagline || "A MASTER-PLANNED PLOTTED DEVELOPMENT";
   const description =
     sanityData?.description ||
     sanityData?.aboutText ||
@@ -7195,38 +7248,15 @@ function EurekaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamicIt
               </a>
             </div>
 
-            {/* Metrics Strip — Luxury Frosted Glass Card Container */}
-            <div className="w-full max-w-xl bg-white/70 sm:bg-white/60 backdrop-blur-xs rounded-2xl border border-white/80 sm:border-[#E5DFD3]/70 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
-              <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-3 lg:gap-3 xl:gap-4.5 w-full">
-                <div className="min-w-0">
-                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
-                    {totalAcres}
-                  </div>
-                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Project Area</div>
-                </div>
-                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
-                    {totalUnits}
-                  </div>
-                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Premium Villa Plots</div>
-                </div>
-                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
-                    Mysuru Expressway
-                  </div>
-                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Bidadi Growth Hub</div>
-                </div>
-                <div className="h-5 sm:h-6 md:h-7 w-px bg-[#E5DFD3] shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[11px] sm:text-sm md:text-base lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-semibold font-roboto text-[#C26715] tracking-tight leading-tight whitespace-nowrap">
-                    BMRDA & RERA
-                  </div>
-                  <div className="text-[7.5px] sm:text-[9px] md:text-[10px] xl:text-[10.5px] text-[#57534E] font-medium font-roboto whitespace-nowrap mt-0.5">Approved Layout</div>
-                </div>
-              </div>
-            </div>
+            {/* Phase Breakdown & Total Stats Table Card */}
+            <PhaseMetricsTable
+              rows={[
+                { phase: "Phase 01", acres: 16.5, plots: 228 },
+                { phase: "Phase 02", acres: 1.02, plots: 15 },
+              ]}
+              totalAcres={17.5}
+              totalPlots={243}
+            />
           </div>
 
           {/* RIGHT COLUMN: HERO VIDEO OR GRAND ENTRANCE ARCHWAY CARD */}
@@ -8224,11 +8254,7 @@ function FlorenzaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
                                     type="button"
                                     onClick={() => {
                                       setOpenDropdownId(null);
-                                      if (child.src && (child.kind === "Document" || child.kind === "URL")) {
-                                        window.open(child.src, "_blank", "noopener,noreferrer");
-                                      } else {
-                                        onSelectTab(child.id);
-                                      }
+                                      onSelectTab(child.id);
                                     }}
                                     className="w-full text-left px-3 py-2.5 sm:py-2 rounded-xl text-[#292524] hover:bg-[#FAF7F2] hover:text-[#C26715] font-medium flex items-center gap-2.5 transition-colors cursor-pointer"
                                   >
@@ -8244,13 +8270,7 @@ function FlorenzaLandingShowcase({ onSelectTab, sanityData, displayLogo, dynamic
                     ) : (
                       <button
                         type="button"
-                        onClick={() => {
-                          if (item.src && (item.kind === "Document" || item.kind === "URL") && item.id !== "inventory") {
-                            window.open(item.src, "_blank", "noopener,noreferrer");
-                          } else {
-                            onSelectTab(item.id);
-                          }
-                        }}
+                        onClick={() => onSelectTab(item.id)}
                         className="flex-none lg:flex-1 flex items-center justify-center gap-1.5 px-2.5 sm:px-3 lg:px-2 xl:px-4 py-2.5 sm:py-3.5 hover:text-[#C26715] transition-colors cursor-pointer"
                       >
                         <Icon className="size-3.5 sm:size-4 text-[#78716C]" />
@@ -10163,10 +10183,6 @@ function IndexComponentInner() {
       }
     }
 
-    if (targetItem?.src && isGoogleMapsExternalUrl(targetItem.src)) {
-      window.open(targetItem.src, "_blank", "noopener,noreferrer");
-    }
-
     trackEvent("tab_view", { tab: tabId, projectId: targetId });
     setActiveId(tabId);
     setOpen(false);
@@ -10628,39 +10644,6 @@ function IndexComponentInner() {
       let items = [...baseItems];
       if (!items.some(it => it.id === "landing")) {
         items.unshift({
-          id: "landing",
-          label: "Home",
-          kind: "Landing" as const,
-          icon: Home,
-          src: "",
-        });
-      }
-      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
-        items.splice(1, 0, {
-          id: "inventory",
-          label: "Plot Availability",
-          kind: "URL",
-          icon: LayoutGrid,
-          src: sanityData?.inventoryUrl || "https://gurupunvaanii.com/our-projects/residential/etasha/",
-        });
-      }
-      return items;
-    }
-
-    function enhanceEkanshItems(baseItems: Item[]): Item[] {
-      if (targetId.toLowerCase() !== "ekansh") return baseItems;
-      let items = [...baseItems];
-      if (!items.some(it => it.id === "landing")) {
-        items.unshift({
-          id: "landing",
-          label: "Home",
-          kind: "Landing" as const,
-          icon: Home,
-          src: "",
-        });
-      }
-      if (!items.some(it => isPlotOrInventory(it.id, it.label))) {
-        items.splice(1, 0, {
           id: "inventory",
           label: "Plot Availability",
           kind: "URL",
@@ -10971,7 +10954,7 @@ function IndexComponentInner() {
         let mappedDropdownItems: Item[] | undefined;
         if (navItem.kind === "Dropdown" && navItem.dropdownItems) {
           mappedDropdownItems = navItem.dropdownItems.map((sub: any) => {
-            let src = getEmbedUrl(sub.fileUrl || sub.src) || "";
+            let src = sub.kind === "Dropdown" ? "" : (getEmbedUrl(sub.fileUrl || sub.src) || "");
             let mappedImages: string[] | undefined = undefined;
             let imageTitlesMap: Record<string, string> = {};
             let subKind = sub.kind;
@@ -11181,8 +11164,8 @@ function IndexComponentInner() {
         return Boolean(item.src && item.src !== "");
       });
 
-      // Keep ONLY the exact Sanity menu items and order; only enrich existing Plot Availability URL if needed and prepend internal "landing" state
-      const normalizedSanityNav = filteredNav.map(item => {
+      // Collapse single-child dropdowns to direct links; show dropdown only when 2+ links exist
+      const normalizedSanityNav = collapseSingleItemDropdowns(filteredNav).map(item => {
         if (isPlotOrInventory(item.id, item.label) && !item.src && sanityData?.inventoryUrl) {
           return { ...item, src: sanityData.inventoryUrl };
         }

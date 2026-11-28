@@ -30,7 +30,7 @@ const PROJECT_META = {
   elegance: {
     title: "Guru Punvaanii ELEGANCE — Climate-Controlled Luxury Villas",
     description:
-      "A 6.2-acre climate-controlled luxury villa township in Bidadi, Bengaluru with 103 premium 4 BHK triplex villas. BMICAPA & RERA approved.",
+      "A 6.2-acre climate-controlled luxury villa township in Bidadi, Bengaluru with 103 premium 4 BHK villas. BMICAPA & RERA approved.",
     image: "https://projects.gurupunvaanii.com/elegance-preview.jpg",
   },
   ernika: {
