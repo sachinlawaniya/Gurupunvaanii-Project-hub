@@ -288,6 +288,7 @@ async function main() {
   RewriteRule ^api/me/?$ api/me.php [L,QSA]
   RewriteRule ^api/auth/logout/?$ api/logout.php [L,QSA]
   RewriteRule ^api/logout/?$ api/logout.php [L,QSA]
+  RewriteRule ^api/tracking/event/?$ api/event.php [L,QSA]
 
   # Allow direct access to existing files and directories
   RewriteRule ^index\\.html$ - [L]

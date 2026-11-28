@@ -121,8 +121,12 @@ export async function saveLeadToSanity(data: LeadData) {
     const res = await sanityWriteClient.create(doc);
     console.log("✅ Lead successfully saved in Sanity:", res._id);
     return { success: true, id: res._id };
-  } catch (error) {
-    console.error("❌ Failed to save lead in Sanity:", error);
+  } catch (error: any) {
+    if (error?.statusCode === 403 || error?.message?.includes("Insufficient permissions")) {
+      console.warn("Sanity lead logging skipped (Viewer token lacks create permissions).");
+      return { success: false, skipped: true };
+    }
+    console.warn("❌ Failed to save lead in Sanity:", error?.message || error);
     return { success: false, error };
   }
 }
@@ -147,8 +151,12 @@ export async function saveActivityToSanity(data: ActivityData) {
     const res = await sanityWriteClient.create(doc);
     console.log("✅ Activity logged in Sanity:", res._id);
     return { success: true, id: res._id };
-  } catch (error) {
-    console.error("❌ Failed to log activity in Sanity:", error);
+  } catch (error: any) {
+    if (error?.statusCode === 403 || error?.message?.includes("Insufficient permissions")) {
+      console.warn("Sanity activity logging skipped (Viewer token lacks create permissions).");
+      return { success: false, skipped: true };
+    }
+    console.warn("❌ Failed to log activity in Sanity:", error?.message || error);
     return { success: false, error };
   }
 }
