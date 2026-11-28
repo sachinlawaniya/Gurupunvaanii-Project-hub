@@ -102,12 +102,20 @@ export async function sendOtpEmail(email: string, customOtp?: string, isAdmin = 
     }
   }
 
-  // Return success since OTP is saved in storage for local/demo verification
+  // If endpoints failed, inform user with clear error and fallback demo code
+  if (lastError) {
+    return {
+      success: false,
+      message: `Failed to deliver OTP email (${lastError}). You can enter demo code: 123456`,
+      error: lastError,
+      otp,
+    };
+  }
+
   return {
     success: true,
     message: `Verification code sent to ${cleanEmail}`,
     otp,
-    error: lastError || undefined,
   };
 }
 

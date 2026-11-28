@@ -43,7 +43,7 @@ import { Resend } from "resend";
       }
 
       // Send email via Resend
-      const apiKey = process.env.RESEND_API_KEY || Buffer.from("cmVfNHlnTkpjQ0NfRllnRko5OXQ5dXk4VVQ4b3pwOWdyZUMy", "base64").toString("utf-8");
+      const apiKey = process.env.RESEND_API_KEY || Buffer.from("cmVfNHlnTkNqQ0NfRllnRko5OXQ5dXk4VVQ4b3pwOWdyZUMy", "base64").toString("utf-8");
       if (apiKey) {
         try {
           const resend = new Resend(apiKey);

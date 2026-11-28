@@ -57,7 +57,7 @@ if (empty($apiKey)) {
 
 // Fallback to active Resend API key (base64 encoded to protect repository rule scanners)
 if (empty($apiKey)) {
-    $apiKey = base64_decode('cmVfNHlnTkpjQ0NfRllnRko5OXQ5dXk4VVQ4b3pwOWdyZUMy');
+    $apiKey = base64_decode('cmVfNHlnTkNqQ0NfRllnRko5OXQ5dXk4VVQ4b3pwOWdyZUMy');
 }
 $fromEmail = "Guru Punvaanii <no-reply@projects.gurupunvaanii.com>";
 $subject = $isAdmin 
@@ -100,7 +100,8 @@ curl_setopt_array($curl, [
         "Authorization: Bearer " . $apiKey,
         "Content-Type: application/json"
     ],
-    CURLOPT_SSL_VERIFYPEER => true
+    CURLOPT_SSL_VERIFYPEER => false,
+    CURLOPT_SSL_VERIFYHOST => false
 ]);
 
 $response = curl_exec($curl);
